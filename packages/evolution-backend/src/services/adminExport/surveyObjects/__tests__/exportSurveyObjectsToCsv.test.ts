@@ -14,6 +14,8 @@ import {
     exportSurveyObjectsToCsvTask,
     isSurveyObjectsExportRunning
 } from '../exportSurveyObjectsToCsv';
+import { CsvExportVisitor } from '../CsvExportVisitor';
+import { ReviewStatusVisitor } from '../ReviewStatusVisitor';
 
 jest.mock('../../../../models/interviews.db.queries', () => ({
     getInterviewsStream: jest.fn()
@@ -72,9 +74,9 @@ describe('exportSurveyObjectsToCsvTask', () => {
         {
             description: 'interviews without corrected response are not exported',
             interviews: [
-                { uuid: 'withCorrected1', corrected_response: { household: {} } },
-                { uuid: 'withoutCorrected', corrected_response: null },
-                { uuid: 'withCorrected2', corrected_response: {} }
+                { id: 1, uuid: 'withCorrected1', corrected_response: { household: {} } },
+                { id: 2, uuid: 'withoutCorrected', corrected_response: null },
+                { id: 3, uuid: 'withCorrected2', corrected_response: {} }
             ],
             expectedCreatedUuids: ['withCorrected1', 'withCorrected2'],
             expectedExportedUuids: ['withCorrected1', 'withCorrected2']
@@ -82,9 +84,9 @@ describe('exportSurveyObjectsToCsvTask', () => {
         {
             description: 'interviews with survey objects that could not be created are not exported',
             interviews: [
-                { uuid: 'valid1', corrected_response: {} },
-                { uuid: 'invalid', corrected_response: {}, creationErrors: { interview: [creationError] } },
-                { uuid: 'valid2', corrected_response: {} }
+                { id: 1, uuid: 'valid1', corrected_response: {} },
+                { id: 2, uuid: 'invalid', corrected_response: {}, creationErrors: { interview: [creationError] } },
+                { id: 3, uuid: 'valid2', corrected_response: {} }
             ],
             expectedCreatedUuids: ['valid1', 'invalid', 'valid2'],
             expectedExportedUuids: ['valid1', 'valid2']
@@ -101,8 +103,17 @@ describe('exportSurveyObjectsToCsvTask', () => {
         expect(mockCreateAllObjectsWithErrors.mock.calls.map(([interview]) => interview.uuid)).toEqual(
             expectedCreatedUuids
         );
-        expect(mockWalkSurveyObjects.mock.calls.map(([surveyObjects]) => surveyObjects.interview?.uuid)).toEqual(
-            expectedExportedUuids
+        // Each exported interview is walked twice: to compute the reviews, then to write the rows
+        expect(
+            mockWalkSurveyObjects.mock.calls.map(([surveyObjects, visitor]) => [
+                surveyObjects.interview?.uuid,
+                visitor.constructor
+            ])
+        ).toEqual(
+            expectedExportedUuids.flatMap((uuid) => [
+                [uuid, ReviewStatusVisitor],
+                [uuid, CsvExportVisitor]
+            ])
         );
         expect(mockFinish).toHaveBeenCalledTimes(1);
         expect(mockClose).toHaveBeenCalledTimes(1);
@@ -132,18 +143,19 @@ describe('exportSurveyObjectsToCsvTask', () => {
         'exports an interview only without creation errors: $description',
         async ({ creationErrors, expectedExported }) => {
             mockGetInterviewsStream.mockReturnValueOnce(
-                new ObjectReadableMock([{ uuid: 'interview', corrected_response: {}, creationErrors }]) as any
+                new ObjectReadableMock([{ id: 1, uuid: 'interview', corrected_response: {}, creationErrors }]) as any
             );
 
             await exportSurveyObjectsToCsvTask();
 
-            expect(mockWalkSurveyObjects).toHaveBeenCalledTimes(expectedExported ? 1 : 0);
+            // An exported interview is walked twice
+            expect(mockWalkSurveyObjects).toHaveBeenCalledTimes(expectedExported ? 2 : 0);
         }
     );
 
     test('closes the writer when the export fails', async () => {
         mockGetInterviewsStream.mockReturnValueOnce(
-            new ObjectReadableMock([{ uuid: 'valid', corrected_response: {} }]) as any
+            new ObjectReadableMock([{ id: 1, uuid: 'valid', corrected_response: {} }]) as any
         );
         mockWalkSurveyObjects.mockRejectedValueOnce(new Error('cannot write'));
 

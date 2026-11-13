@@ -14,6 +14,7 @@ import { execJob } from '../../../tasks/serverWorkerPool';
 import { filePathOnServer } from '../exportAllResponsesToCsvByObject';
 import { CsvExportVisitor, leadingColumns } from './CsvExportVisitor';
 import { SurveyObjectsCsvWriter } from './SurveyObjectsCsvWriter';
+import { ReviewStatusVisitor } from './ReviewStatusVisitor';
 
 /**
  * Whether at least one survey object of an interview could not be created.
@@ -40,7 +41,7 @@ const hasSurveyObjectCreationErrors = (errorsByObject: ErrorsBySurveyObject): bo
 
 /**
  * Task to export the survey objects of all interviews with a corrected
- * response to one CSV file per object type.
+ * response to one CSV file per object type, with the review of each object.
  *
  * The corrected response exists once an interview was audited, when opened
  * for review or by the batch audit. This task does not create it, so that an
@@ -51,6 +52,11 @@ const hasSurveyObjectCreationErrors = (errorsByObject: ErrorsBySurveyObject): bo
  * the corrected response (invalid parameters) are not exported either. The
  * factory leaves these objects and their children out, so the exported
  * interview would miss them without anything telling it.
+ *
+ * The survey objects of each interview are walked twice: a
+ * {@link ReviewStatusVisitor} first computes the review of each object from
+ * the review decisions of the interview, as it depends on the whole tree,
+ * then a {@link CsvExportVisitor} writes the rows with these reviews.
  *
  * NOTE: THIS SHOULD ONLY BE CALLED FROM A WORKERPOOL OR TASKS, NOT THE MAIN
  * THREAD, as the survey objects are created with the survey's parsers, which
@@ -65,9 +71,10 @@ export const exportSurveyObjectsToCsvTask = async (): Promise<string[]> => {
         leadingColumns
     });
     try {
-        const visitor = new CsvExportVisitor(writer);
         // The export does not need the routing of the trips
         const factory = new SurveyObjectsFactory({ calculateRouting: false });
+        const reviewStatuses = new ReviewStatusVisitor();
+        const csvExport = new CsvExportVisitor(writer, reviewStatuses);
         const interviewStream = interviewsDbQueries.getInterviewsStream({
             filters: {},
             select: { includeAudits: false, responseType: 'corrected' }
@@ -83,7 +90,8 @@ export const exportSurveyObjectsToCsvTask = async (): Promise<string[]> => {
                 excludedInterviewsCount++;
                 continue;
             }
-            await walkSurveyObjects(surveyObjects, visitor);
+            await walkSurveyObjects(surveyObjects, reviewStatuses);
+            await walkSurveyObjects(surveyObjects, csvExport);
         }
         const fileNames = await writer.finish();
         console.log(
