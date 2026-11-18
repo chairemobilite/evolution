@@ -25,6 +25,7 @@ SUPPORTED_SCRIPT_KEYS = [
     "generate_conditionals",
     "generate_choices",
     "generate_input_range",
+    "generate_validations",
     "generate_labels",
     "generate_UI_tests",
     "generate_questionnaire_list",

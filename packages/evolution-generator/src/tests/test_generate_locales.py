@@ -13,6 +13,7 @@ from survey_definition.choices_definition import CHOICES_LOCALES_NAMESPACE
 from survey_definition.input_range_definition import INPUT_RANGE_LOCALES_NAMESPACE
 from survey_definition.sections_definition import SECTION_TITLES_NAMESPACE
 from survey_definition.survey_definition import SurveyDefinition
+from survey_definition.validations_definition import VALIDATIONS_LOCALES_NAMESPACE
 from tests.parametrize_cases import cases
 
 
@@ -229,6 +230,22 @@ GENERATED_NAMESPACE_CASES = (
                 "label_max": "Tout à fait",
             }
         },
+    ),
+    dict(
+        id="validations",
+        namespace=VALIDATIONS_LOCALES_NAMESPACE,
+        tables={
+            "validations": [
+                {
+                    "validation_name": "personAgeValidation",
+                    "error_name": "tooHigh",
+                    "comparison_operator": ">",
+                    "value": 120,
+                    "error_message::fr": "Trop élevé",
+                }
+            ]
+        },
+        generated={"personAgeValidation": {"tooHigh": "Trop élevé"}},
     ),
 )
 

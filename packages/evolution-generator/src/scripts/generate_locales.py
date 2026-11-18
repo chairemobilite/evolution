@@ -18,10 +18,12 @@ from scripts.generate_choices import choices_translations
 from scripts.generate_input_range import input_range_translations
 from scripts.generate_section_configs import section_titles_translations
 from scripts.generate_labels import LabelRow, LabelsGenerator
+from scripts.generate_validations import validations_translations
 from survey_definition.choices_definition import CHOICES_LOCALES_NAMESPACE
 from survey_definition.input_range_definition import INPUT_RANGE_LOCALES_NAMESPACE
 from survey_definition.sections_definition import SECTION_TITLES_NAMESPACE
 from survey_definition.survey_definition import SurveyDefinition
+from survey_definition.validations_definition import VALIDATIONS_LOCALES_NAMESPACE
 
 # The namespaces generated from another sheet than Widgets and Labels, with that
 # sheet's name and the function returning its translations: for each survey language,
@@ -32,6 +34,7 @@ GENERATED_NAMESPACES: dict[
     CHOICES_LOCALES_NAMESPACE: ("Choices", choices_translations),
     SECTION_TITLES_NAMESPACE: ("Sections", section_titles_translations),
     INPUT_RANGE_LOCALES_NAMESPACE: ("InputRange", input_range_translations),
+    VALIDATIONS_LOCALES_NAMESPACE: ("Validations", validations_translations),
 }
 
 
