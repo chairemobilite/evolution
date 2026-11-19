@@ -11,6 +11,18 @@
 import re
 
 _TS_IDENTIFIER_PATTERN = re.compile(r"^[a-zA-Z_$][a-zA-Z0-9_$]*$")
+# The reserved words of TypeScript (and JavaScript strict mode): the generated code
+# declares names as `export const <name>`, so none of them can be a name.
+TS_RESERVED_WORDS = frozenset(
+    {
+        "break", "case", "catch", "class", "const", "continue", "debugger", "default",
+        "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for",
+        "function", "if", "import", "in", "instanceof", "new", "null", "return",
+        "super", "switch", "this", "throw", "true", "try", "typeof", "var", "void",
+        "while", "with", "implements", "interface", "let", "package", "private",
+        "protected", "public", "static", "yield", "await", "arguments", "eval",
+    }
+)  # fmt: skip
 _PATH_CHARS_PATTERN = re.compile(r"^[a-zA-Z0-9_.{}]+$")
 # A response path: segments joined by dots, each a key or a {placeholder} holding another
 # response path, replaced by that response's value (see interpolatePath in
@@ -33,8 +45,11 @@ EXPANSION_TOKENS: tuple[str, ...] = (
 
 
 def valid_ts_identifier(value, row: dict) -> bool:
-    """Must be a valid TypeScript identifier (letters, digits, '_' or '$', not starting with a digit)."""
-    return bool(_TS_IDENTIFIER_PATTERN.match(str(value)))
+    """Must be a valid TypeScript identifier (letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class')."""
+    return (
+        bool(_TS_IDENTIFIER_PATTERN.match(str(value)))
+        and str(value) not in TS_RESERVED_WORDS
+    )
 
 
 def valid_path_chars(value, row: dict) -> bool:
@@ -73,29 +88,17 @@ def valid_generated_conditional_name(value, row: dict) -> bool:
     return not str(value).endswith("CustomConditional")
 
 
-# Names a conditional of conditionals.tsx can't be exported under: the JavaScript
-# reserved words (a module is strict, so with the strict-mode ones, 'eval' and
-# 'arguments'), and the names conditionals.tsx imports (see
-# ConditionalsGenerator.generate_typescript_code).
-_CONDITIONALS_FILE_RESERVED_NAMES = frozenset(
-    {
-        # fmt: off
-        "await", "break", "case", "catch", "class", "const", "continue", "debugger",
-        "default", "delete", "do", "else", "enum", "export", "extends", "false",
-        "finally", "for", "function", "if", "import", "in", "instanceof", "new",
-        "null", "return", "super", "switch", "this", "throw", "true", "try",
-        "typeof", "var", "void", "while", "with", "yield", "let", "static",
-        "implements", "interface", "package", "private", "protected", "public",
-        "eval", "arguments",
-        "checkConditionals", "WidgetConditional", "odSurveyHelpers",
-        # fmt: on
-    }
+# Names a conditional of conditionals.tsx can't be exported under: the names
+# conditionals.tsx imports (see ConditionalsGenerator.generate_typescript_code).
+# Reserved words are refused by valid_ts_identifier.
+_CONDITIONALS_FILE_IMPORTS = frozenset(
+    {"checkConditionals", "WidgetConditional", "odSurveyHelpers"}
 )
 
 
 def not_reserved_in_conditionals_file(value, row: dict) -> bool:
-    """Must not be a JavaScript reserved word (e.g. 'class') or a name conditionals.tsx imports ('checkConditionals', 'WidgetConditional', 'odSurveyHelpers')."""
-    return str(value) not in _CONDITIONALS_FILE_RESERVED_NAMES
+    """Must not be a name conditionals.tsx imports ('checkConditionals', 'WidgetConditional', 'odSurveyHelpers')."""
+    return str(value) not in _CONDITIONALS_FILE_IMPORTS
 
 
 def primitive_value(value, row: dict) -> bool:

@@ -465,6 +465,11 @@ class TestGenerateChoices:
         expected="validations: customValidations.homeCustomValidation",
     ),
     dict(
+        id="custom in lowercase",
+        validation="homecustomvalidation",
+        expected="validations: customValidations.homecustomvalidation",
+    ),
+    dict(
         id="from the Validations table",
         validation="between7And18Validation",
         expected="validations: validations.between7And18Validation",
@@ -1075,6 +1080,28 @@ class TestGetWidgetsFileImportFlags:
         )
         assert import_flags.has_custom_validations_import is False
         assert import_flags.has_validations_import is True
+
+        # The CustomValidation suffix is read in any case, like in generate_validation
+        import_flags = get_widgets_file_import_flags(
+            [widget(validation="agecustomvalidation")]
+        )
+        assert import_flags.has_custom_validations_import is True
+        assert import_flags.has_validations_import is False
+
+    @cases(
+        dict(
+            id="validation of the Validations table",
+            validation="between7And18Validation",
+        ),
+        dict(id="custom validation", validation="ageCustomValidation"),
+    )
+    def test_validation_kept_by_a_custom_widget_imports_nothing(self, validation):
+        """Test that a Custom widget's validation, which it doesn't write, imports no validations"""
+        import_flags = get_widgets_file_import_flags(
+            [widget("Custom", validation=validation)]
+        )
+        assert import_flags.has_validations_import is False
+        assert import_flags.has_custom_validations_import is False
 
     def test_conditional_imports(self):
         """Test that conditional columns are correctly detected"""
