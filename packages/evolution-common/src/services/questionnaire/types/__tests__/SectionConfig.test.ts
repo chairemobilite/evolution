@@ -5,11 +5,12 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 import each from 'jest-each';
-import { getAndValidateSurveySections, SurveySectionsConfig } from '../SectionConfig';
+import _cloneDeep from 'lodash/cloneDeep';
+import { getAndValidateSurveySections, SectionConfigWithDefaults, SurveySectionsConfig } from '../SectionConfig';
 
 describe('getAndValidateSurveySections', () => {
 
-    afterEach(() => {    
+    afterEach(() => {
         jest.clearAllMocks();
     });
 
@@ -21,9 +22,9 @@ describe('getAndValidateSurveySections', () => {
                 widgets: []
             }
         };
-        
+
         const result = getAndValidateSurveySections(minimalSection);
-        
+
         expect(result.section1).toEqual({
             sectionName: 'section1',
             type: 'section',
@@ -33,7 +34,7 @@ describe('getAndValidateSurveySections', () => {
             navMenu: { type: 'inNav', menuName: '' }
         });
     });
-    
+
     test('should set default values when title is provided', () => {
         const sectionWithTitle: SurveySectionsConfig = {
             section1: {
@@ -43,9 +44,9 @@ describe('getAndValidateSurveySections', () => {
                 widgets: ['widget1']
             }
         };
-        
+
         const result = getAndValidateSurveySections(sectionWithTitle);
-        
+
         expect(result.section1).toEqual({
             sectionName: 'section1',
             type: 'section',
@@ -53,13 +54,13 @@ describe('getAndValidateSurveySections', () => {
             previousSection: null,
             nextSection: null,
             widgets: ['widget1'],
-            navMenu: { 
-                type: 'inNav', 
-                menuName: { en: 'Test Section', fr: 'Section de test' } 
+            navMenu: {
+                type: 'inNav',
+                menuName: { en: 'Test Section', fr: 'Section de test' }
             }
         });
     });
-    
+
     test('should preserve custom navMenu when provided', () => {
         const sectionWithCustomNavMenu: SurveySectionsConfig = {
             mainSection: {
@@ -73,21 +74,21 @@ describe('getAndValidateSurveySections', () => {
                 previousSection: 'mainSection',
                 nextSection: null,
                 widgets: ['widget1'],
-                navMenu: { 
-                    type: 'hidden', 
-                    parentSection: 'mainSection' 
+                navMenu: {
+                    type: 'hidden',
+                    parentSection: 'mainSection'
                 }
             }
         };
-        
+
         const result = getAndValidateSurveySections(sectionWithCustomNavMenu);
-        
-        expect(result.section1.navMenu).toEqual({ 
-            type: 'hidden', 
-            parentSection: 'mainSection' 
+
+        expect(result.section1.navMenu).toEqual({
+            type: 'hidden',
+            parentSection: 'mainSection'
         });
     });
-    
+
     test('should handle multiple sections correctly', () => {
         const multipleSections: SurveySectionsConfig = {
             section1: {
@@ -107,20 +108,20 @@ describe('getAndValidateSurveySections', () => {
                 }
             }
         };
-        
+
         const result = getAndValidateSurveySections(multipleSections);
-        
+
         expect(Object.keys(result)).toHaveLength(2);
-        expect(result.section1.navMenu).toEqual({ 
-            type: 'inNav', 
-            menuName: { en: 'Section 1', fr: 'Section 1' } 
+        expect(result.section1.navMenu).toEqual({
+            type: 'inNav',
+            menuName: { en: 'Section 1', fr: 'Section 1' }
         });
-        expect(result.section2.navMenu).toEqual({ 
-            type: 'inNav', 
-            menuName: { en: 'Custom Menu Name', fr: 'Nom de menu personnalisé' } 
+        expect(result.section2.navMenu).toEqual({
+            type: 'inNav',
+            menuName: { en: 'Custom Menu Name', fr: 'Nom de menu personnalisé' }
         });
     });
-    
+
     test('should preserve all properties in a complete section config', () => {
         const mockPreload = jest.fn();
         const mockConditionalFn = () => true;
@@ -155,9 +156,9 @@ describe('getAndValidateSurveySections', () => {
                 widgets: ['widget3']
             }
         };
-        
+
         const result = getAndValidateSurveySections(completeSection);
-        
+
         expect(result.section1).toEqual({
             sectionName: 'section1',
             ...completeSection.section1,
@@ -191,16 +192,16 @@ describe('getAndValidateSurveySections', () => {
                 widgets: []
             }
         };
-        
+
         const result = getAndValidateSurveySections(sectionsWithoutNav);
 
         expect(result).toEqual(expect.objectContaining({
             section3: expect.objectContaining({
                 sectionName: 'section3',
                 type: 'section',
-                navMenu: { 
-                    type: 'hidden', 
-                    parentSection: 'section1' 
+                navMenu: {
+                    type: 'hidden',
+                    parentSection: 'section1'
                 },
                 repeatedBlockSection: 'section1'
             }),
@@ -214,7 +215,6 @@ describe('getAndValidateSurveySections', () => {
                 repeatedBlock: sectionsWithoutNav.section1.repeatedBlock
             })
         }));
-        
     });
 
     test('should preserve nav menu when in a repeated block', () => {
@@ -244,9 +244,9 @@ describe('getAndValidateSurveySections', () => {
                 widgets: []
             }
         };
-        
+
         const result = getAndValidateSurveySections(sectionWithCustomNavMenu);
-        
+
         expect(result.section3.navMenu).toEqual({ type: 'inNav', menuName: 'Test nav menu' });
     });
 
@@ -289,26 +289,6 @@ describe('getAndValidateSurveySections', () => {
                 }
             },
             'Section "section2" is referenced in "repeatedBlock" of section "section1", but it is not defined in the sections config.'],
-            ['repeatedBlock, undefined selectionSectionId', {
-                section1: {
-                    title: { en: 'Test Section', fr: 'Section de test' },
-                    previousSection: null,
-                    nextSection: 'section3',
-                    widgets: ['widget1'],
-                    repeatedBlock: {
-                        iterationRule: { type: 'builtin', path: 'interviewablePersons' },
-                        activeSurveyObjectPath: '_activePersonId',
-                        selectionSectionId: 'section2',
-                        sections: ['section3'],
-                    }
-                },
-                section3: {
-                    title: { en: 'Test Section 3', fr: 'Section de test 3' },
-                    previousSection: null,
-                    nextSection: 'section1'
-                }
-            },
-            'Section "section2" is referenced in "selectionSectionId" of section "section1", but it is not defined in the sections config.'],
             ['navMenu parent does not exists', {
                 section1: {
                     title: { en: 'Test Section', fr: 'Section de test' },
@@ -374,7 +354,6 @@ describe('getAndValidateSurveySections', () => {
                     repeatedBlock: {
                         iterationRule: { type: 'builtin' as const, path: 'interviewablePersons' as const },
                         activeSurveyObjectPath: '_activePersonId',
-                        selectionSectionId: 'section2',
                         sections: ['section3'],
                     }
                 },
@@ -385,7 +364,46 @@ describe('getAndValidateSurveySections', () => {
                     widgets: []
                 }
             },
-            'Section "section1" cannot have a nextSection set to null when it is a repeated block.']
+            'Section "section1" cannot have a nextSection set to null when it is a repeated block.'],
+            ['repeatedBlock has empty sections array', {
+                section1: {
+                    title: { en: 'Test Section', fr: 'Section de test' },
+                    previousSection: null,
+                    nextSection: 'section3',
+                    widgets: ['widget1'],
+                    repeatedBlock: {
+                        iterationRule: { type: 'builtin', path: 'interviewablePersons' },
+                        activeSurveyObjectPath: '_activePersonId',
+                        sections: [],
+                    }
+                },
+                section3: {
+                    title: { en: 'Test Section 3', fr: 'Section de test 3' },
+                    previousSection: 'section1',
+                    nextSection: null
+                }
+            },
+            'Repeated block section "section1" has no sub-sections.'],
+            ['repeatedBlock still has selection section', {
+                section1: {
+                    title: { en: 'Test Section', fr: 'Section de test' },
+                    previousSection: null,
+                    nextSection: 'section3',
+                    widgets: ['widget1'],
+                    repeatedBlock: {
+                        iterationRule: { type: 'builtin', path: 'interviewablePersons' },
+                        activeSurveyObjectPath: '_activePersonId',
+                        selectionSectionId: 'section2',
+                        sections: ['section2', 'section3'],
+                    }
+                },
+                section3: {
+                    title: { en: 'Test Section 3', fr: 'Section de test 3' },
+                    previousSection: null,
+                    nextSection: 'section1'
+                }
+            },
+            'Section configuration for section "section1": \'selectionSectionId\' is deprecated. Move the widgets to the repeated block section itself and adapt entry/exit and completion/visiblity functions.'],
         ]).test('%s', (_location, sections, expectedError) => {
             expect(() => getAndValidateSurveySections(sections)).toThrow(expectedError);
         });
