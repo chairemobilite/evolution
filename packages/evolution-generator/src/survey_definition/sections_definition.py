@@ -55,6 +55,11 @@ _SECTION_BOOLEAN_FIELD_NAMES = ("in_nav", "template", "has_preload")
 # Prefix of the title fields: one per survey language, e.g. title_fr, title_en.
 SECTION_TITLE_FIELD_PREFIX = "title_"
 
+# The translated fields, with the prefix of their fields, one per language.
+SECTION_TRANSLATED_FIELD_PREFIXES: dict[str, str] = {
+    "title": SECTION_TITLE_FIELD_PREFIX
+}
+
 
 class SectionDefinition(BaseModel):
     """
@@ -125,11 +130,10 @@ class SectionDefinition(BaseModel):
         """Treat a blank/whitespace-only value as an absent key, read the true/false fields, and gather the title_<language> fields into `title`."""
         if not isinstance(data, dict):
             return data
-        return collect_language_fields(
-            read_booleans(strip_blanks(data), _SECTION_BOOLEAN_FIELD_NAMES),
-            "title",
-            SECTION_TITLE_FIELD_PREFIX,
-        )
+        data = read_booleans(strip_blanks(data), _SECTION_BOOLEAN_FIELD_NAMES)
+        for field_name, field_prefix in SECTION_TRANSLATED_FIELD_PREFIXES.items():
+            data = collect_language_fields(data, field_name, field_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     section: str
@@ -230,6 +234,9 @@ class Sections(SurveyTable[SectionDefinition]):
     SectionDefinition objects.
     """
 
+    table_name = "Sections"
+    _translated_field_prefixes = SECTION_TRANSLATED_FIELD_PREFIXES
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -245,13 +252,13 @@ class Sections(SurveyTable[SectionDefinition]):
                 sections, issues = collect_table_issues(
                     rows=rows,
                     model=SectionDefinition,
-                    table_name="Sections",
+                    table_name=cls.table_name,
                     context=info.context,
                     table_rules=[
                         unique_field("section"),
                         unique_field("abbreviation"),
                         fields_in_survey_languages(
-                            info, {"title": SECTION_TITLE_FIELD_PREFIX}
+                            info, cls._translated_field_prefixes
                         ),
                     ],
                 )

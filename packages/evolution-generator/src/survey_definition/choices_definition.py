@@ -53,6 +53,12 @@ CHOICE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
 CHOICE_LABEL_FIELD_PREFIX = "label::"
 CHOICE_LABEL_ONE_FIELD_PREFIX = "label_one::"
 
+# The translated fields, with the prefix of their fields, one per language.
+CHOICE_TRANSLATED_FIELD_PREFIXES: dict[str, str] = {
+    "label": CHOICE_LABEL_FIELD_PREFIX,
+    "label_one": CHOICE_LABEL_ONE_FIELD_PREFIX,
+}
+
 
 class ChoiceDefinition(BaseModel):
     """
@@ -108,12 +114,10 @@ class ChoiceDefinition(BaseModel):
         """Treat a blank/whitespace-only value as an absent key, read the true/false fields, and gather the label::<language> and label_one::<language> fields."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_fields(
-            read_booleans(strip_blanks(data), ("hidden",)),
-            "label_one",
-            CHOICE_LABEL_ONE_FIELD_PREFIX,
-        )
-        return collect_language_fields(data, "label", CHOICE_LABEL_FIELD_PREFIX)
+        data = read_booleans(strip_blanks(data), ("hidden",))
+        for field_name, field_prefix in CHOICE_TRANSLATED_FIELD_PREFIXES.items():
+            data = collect_language_fields(data, field_name, field_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     choices_name: str = Field(alias="choicesName")
@@ -214,6 +218,9 @@ class Choices(SurveyTable[ChoiceDefinition]):
     ChoiceDefinition objects.
     """
 
+    table_name = "Choices"
+    _translated_field_prefixes = CHOICE_TRANSLATED_FIELD_PREFIXES
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -224,19 +231,13 @@ class Choices(SurveyTable[ChoiceDefinition]):
                 choices, issues = collect_table_issues(
                     rows=rows,
                     model=ChoiceDefinition,
-                    table_name="Choices",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
                     # (e.g. a label::fe typo), reported once for the table.
                     table_rules=[
-                        fields_in_survey_languages(
-                            info,
-                            {
-                                "label": CHOICE_LABEL_FIELD_PREFIX,
-                                "label_one": CHOICE_LABEL_ONE_FIELD_PREFIX,
-                            },
-                        )
+                        fields_in_survey_languages(info, cls._translated_field_prefixes)
                     ],
                 )
                 if issues:

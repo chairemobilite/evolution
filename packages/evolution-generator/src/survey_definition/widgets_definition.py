@@ -63,6 +63,12 @@ WIDGET_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
 WIDGET_LABEL_FIELD_PREFIX = "label::"
 WIDGET_LABEL_ONE_FIELD_PREFIX = "label_one::"
 
+# The translated fields, with the prefix of their fields, one per language.
+WIDGET_TRANSLATED_FIELD_PREFIXES: dict[str, str] = {
+    "label": WIDGET_LABEL_FIELD_PREFIX,
+    "label_one": WIDGET_LABEL_ONE_FIELD_PREFIX,
+}
+
 # The widget types the generator writes (see generate_widgets.py::generate_widget_statement).
 WidgetInputType = Literal[
     "Custom",
@@ -603,10 +609,9 @@ class WidgetDefinition(BaseModel):
         """Treat a blank/whitespace-only value as an absent key, gather the label fields, and read the values a spreadsheet may have changed (see below)."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_fields(
-            strip_blanks(data), "label_one", WIDGET_LABEL_ONE_FIELD_PREFIX
-        )
-        data = collect_language_fields(data, "label", WIDGET_LABEL_FIELD_PREFIX)
+        data = strip_blanks(data)
+        for field_name, field_prefix in WIDGET_TRANSLATED_FIELD_PREFIXES.items():
+            data = collect_language_fields(data, field_name, field_prefix)
         # A spreadsheet stores a value like 97 or 1.5 as a number.
         for field_name in ("custom_choice", "default_value", "comments"):
             value = data.get(field_name)
@@ -1013,6 +1018,9 @@ class Widgets(SurveyTable[WidgetDefinition]):
     # section_names). None when built from something else than rows.
     _section_names: list[str] | None = PrivateAttr(default=None)
 
+    table_name = "Widgets"
+    _translated_field_prefixes = WIDGET_TRANSLATED_FIELD_PREFIXES
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -1024,7 +1032,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
                 widgets, issues = collect_table_issues(
                     rows=rows,
                     model=WidgetDefinition,
-                    table_name="Widgets",
+                    table_name=cls.table_name,
                     context=info.context,
                     is_skipped=_is_inactive_row,
                     # The rows check that no survey language is missing; this rule
@@ -1033,11 +1041,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
                     table_rules=[
                         _unique_question_names,
                         fields_in_survey_languages(
-                            info,
-                            {
-                                "label": WIDGET_LABEL_FIELD_PREFIX,
-                                "label_one": WIDGET_LABEL_ONE_FIELD_PREFIX,
-                            },
+                            info, cls._translated_field_prefixes
                         ),
                     ],
                 )
