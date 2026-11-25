@@ -608,7 +608,7 @@ class WidgetDefinition(BaseModel):
         )
         data = collect_language_fields(data, "label", WIDGET_LABEL_FIELD_PREFIX)
         # A spreadsheet stores a value like 97 or 1.5 as a number.
-        for field_name in ("custom_choice", "default_value"):
+        for field_name in ("custom_choice", "default_value", "comments"):
             value = data.get(field_name)
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 data[field_name] = str(value)
