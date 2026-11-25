@@ -35,6 +35,12 @@ LABEL_REQUIRED_FIELD_NAMES: tuple[str, ...] = ("namespace", "key")
 LABEL_COLUMN_PREFIX = "label::"
 LABEL_ONE_COLUMN_PREFIX = "label_one::"
 
+# Prefixes of the translated columns, by field.
+LABEL_COLUMN_PREFIX_BY_FIELD: dict[str, str] = {
+    "label": LABEL_COLUMN_PREFIX,
+    "label_one": LABEL_ONE_COLUMN_PREFIX,
+}
+
 
 class LabelDefinition(BaseModel):
     """
@@ -73,10 +79,10 @@ class LabelDefinition(BaseModel):
         """Treat a blank/whitespace-only cell as an absent key, and gather the label::<language> and label_one::<language> columns."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
-            strip_blanks(data), "label_one", LABEL_ONE_COLUMN_PREFIX
-        )
-        return collect_language_columns(data, "label", LABEL_COLUMN_PREFIX)
+        data = strip_blanks(data)
+        for field_name, column_prefix in LABEL_COLUMN_PREFIX_BY_FIELD.items():
+            data = collect_language_columns(data, field_name, column_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     namespace: str
@@ -120,6 +126,9 @@ class Labels(SurveyTable[LabelDefinition]):
         problem, and the labels in another language than the survey languages, at once.
     """
 
+    table_name = "Labels"
+    _column_prefix_by_field = LABEL_COLUMN_PREFIX_BY_FIELD
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -130,19 +139,13 @@ class Labels(SurveyTable[LabelDefinition]):
                 labels, issues = collect_sheet_issues(
                     rows=rows,
                     model=LabelDefinition,
-                    table_name="Labels",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
                     # (e.g. a label::fe typo), reported once for the sheet.
                     sheet_rules=[
-                        fields_in_survey_languages(
-                            info,
-                            {
-                                "label": LABEL_COLUMN_PREFIX,
-                                "label_one": LABEL_ONE_COLUMN_PREFIX,
-                            },
-                        )
+                        fields_in_survey_languages(info, cls._column_prefix_by_field)
                     ],
                 )
                 if issues:

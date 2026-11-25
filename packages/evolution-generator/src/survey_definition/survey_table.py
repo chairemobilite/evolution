@@ -7,6 +7,7 @@
 # checks (see sections_definition.py), and survey_definition.py bundles the tables.
 
 from collections.abc import Iterator
+from typing import ClassVar
 
 from pydantic import BaseModel, RootModel
 
@@ -19,6 +20,14 @@ class SurveyTable[M: BaseModel](RootModel[list[M]]):
     Each table defines how its rows are checked. A table is only built if it passes
     them, but it can still have problems that don't reject it: see `warnings`.
     """
+
+    # The name of the table, in its messages, and of the table it is read from (e.g.
+    # the Excel sheet). Each table sets it.
+    table_name: ClassVar[str]
+    # The fields of `M` read from one field per survey language: the prefix of these
+    # fields, by field, e.g. {"title": "title_"} for title_fr and title_en (see
+    # row_checks.py::collect_language_columns). Each table with such fields sets it.
+    _column_prefix_by_field: ClassVar[dict[str, str]] = {}
 
     def warnings(self) -> list[str]:
         """

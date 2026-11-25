@@ -159,6 +159,8 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
     ConditionalDefinition objects.
     """
 
+    table_name = "Conditionals"
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: object, handler, info: ValidationInfo) -> object:
@@ -170,7 +172,7 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
                 conditionals, issues = collect_sheet_issues(
                     rows=rows,
                     model=ConditionalDefinition,
-                    table_name="Conditionals",
+                    table_name=cls.table_name,
                     context=info.context,
                     sheet_rules=[],
                 )
