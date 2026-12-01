@@ -9,7 +9,7 @@
 // updated when we update how navigation is stored.
 
 import { getResponse } from '../../../utils/helpers';
-import { InterviewResponse, UserInterviewAttributes } from '../types';
+import { SectionAction, UserInterviewAttributes } from '../types';
 import { NavigationSection } from '../types/NavigationTypes';
 
 /**
@@ -24,9 +24,7 @@ export const getLastVisitedSection = ({
 }: {
     interview: UserInterviewAttributes;
 }): NavigationSection | undefined => {
-    const sectionActions = getResponse(interview, '_sections._actions', []) as Array<
-        InterviewResponse['_sections.actions']
-    >;
+    const sectionActions = getResponse(interview, '_sections._actions', []) as SectionAction[];
     return sectionActions.length > 0
         ? {
             sectionShortname: sectionActions[sectionActions.length - 1].section,

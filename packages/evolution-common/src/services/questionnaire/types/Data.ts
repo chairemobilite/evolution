@@ -293,6 +293,25 @@ type SectionStatus = {
 };
 
 /**
+ * Status of a section, with the status of each iteration of the section, keyed
+ * by the iteration context joined with '/', if it is in a repeated block
+ */
+type SectionStatusWithIterations = SectionStatus & {
+    [iterationContextString: string]: SectionStatus | SectionStatus[keyof SectionStatus];
+};
+
+/**
+ * An action logged when the participant navigates in the survey
+ */
+export type SectionAction = {
+    section: string;
+    iterationContext?: string[];
+    action: 'start';
+    /** Unix timestamp of the action, in seconds */
+    ts: number;
+};
+
+/**
  * Type that objects with complete address fields in the response can use for
  * those fields.
  */
@@ -334,16 +353,8 @@ export type InterviewResponse = {
     _completedAt?: number;
 
     _sections?: {
-        [sectionName: string]: SectionStatus & {
-            [iterationContextString: string]: SectionStatus;
-        };
-    } & {
-        _actions: {
-            section: string;
-            iterationContext?: string[];
-            action: 'start';
-            ts: number;
-        }[];
+        _actions: SectionAction[];
+        [sectionName: string]: SectionStatusWithIterations | SectionAction[];
     };
 
     // Actual response
