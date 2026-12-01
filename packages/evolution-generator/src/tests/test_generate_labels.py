@@ -5,7 +5,7 @@
 from typing import NamedTuple
 
 from helpers.generator_helpers import add_generator_yaml_header
-from scripts.labels_generator import LabelsGenerator, LabelFormatter
+from scripts.generate_labels import LabelsGenerator, LabelFormatter
 from survey_definition.survey_definition import SurveyDefinition
 from tests.parametrize_cases import cases
 import pytest
@@ -145,7 +145,7 @@ class TestGenerateLabels:
         """Record each save_translations call, as (language, section, translations), instead of writing files."""
         calls = []
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.save_translations",
+            "scripts.generate_labels.LabelsGenerator.save_translations",
             lambda language, section, folder, translations: calls.append(
                 (language, section, translations)
             ),
@@ -355,13 +355,13 @@ class TestGenerateLabels:
         """The Widgets and Labels namespaces are deleted together, before any is written."""
         events = []
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.delete_all_labels_yaml_files",
+            "scripts.generate_labels.LabelsGenerator.delete_all_labels_yaml_files",
             lambda folder, languages, sections: events.append(
                 ("delete", languages, sorted(sections))
             ),
         )
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.save_translations",
+            "scripts.generate_labels.LabelsGenerator.save_translations",
             lambda language, section, folder, translations: events.append(
                 ("save", language, section)
             ),
@@ -391,7 +391,7 @@ class TestGenerateLabels:
         """A section whose widgets were all made inactive loses the labels written before."""
         deleted = []
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.delete_all_labels_yaml_files",
+            "scripts.generate_labels.LabelsGenerator.delete_all_labels_yaml_files",
             lambda folder, languages, sections: deleted.extend(sorted(sections)),
         )
         old = {**_widget("end", "q2", **{"label::fr": "Q2 fr"}), "active": False}
@@ -420,7 +420,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -491,7 +491,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -535,7 +535,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -614,7 +614,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -669,7 +669,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -740,7 +740,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 
@@ -825,7 +825,7 @@ class TestAddGenderOrBaseTranslations:
             calls.append((language, section, labelKey, value, rowNumber, translations))
 
         monkeypatch.setattr(
-            "scripts.labels_generator.LabelsGenerator.add_translation",
+            "scripts.generate_labels.LabelsGenerator.add_translation",
             mock_add_translation,
         )
 

@@ -5,7 +5,7 @@
 # Note: Helpers shared by the scripts that write the questionnaire reference documents
 # (e.g. generate_questionnaire_dictionary.py, generate_questionnaire_list.py), so they
 # all present paths and conditionals the same way. Built from the SurveyDefinition.
-# See scripts/conditionals_generator.py for the conditionals TypeScript generation.
+# See scripts/generate_conditionals.py for the conditionals TypeScript generation.
 
 from survey_definition.conditionals_definition import ConditionalDefinition
 from survey_definition.sections_definition import Sections

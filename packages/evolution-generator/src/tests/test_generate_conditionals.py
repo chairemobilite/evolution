@@ -2,12 +2,12 @@
 # This file is licensed under the MIT License.
 # License text available at https://opensource.org/licenses/MIT
 
-# Note: Tests for scripts/conditionals_generator.py (ConditionalsGenerator).
+# Note: Tests for scripts/generate_conditionals.py (ConditionalsGenerator).
 
 from collections import defaultdict
 import pytest  # pyright: ignore[reportMissingImports]
 
-from scripts.conditionals_generator import ConditionalsGenerator
+from scripts.generate_conditionals import ConditionalsGenerator
 from survey_definition.survey_definition import SurveyDefinition
 
 # TODO: Add tests for the remaining ConditionalsGenerator class methods:

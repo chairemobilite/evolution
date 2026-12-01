@@ -8,7 +8,7 @@ import os
 import openpyxl
 import pytest  # pyright: ignore[reportMissingImports]
 
-from scripts.excel_to_csv_generator import (
+from scripts.generate_csv_from_excel import (
     COPY_CHECKSUMS_FILE_NAME,
     COPY_README_FILE_NAME,
     CsvCopyEditedError,

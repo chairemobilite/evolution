@@ -19,7 +19,7 @@ from survey_definition.excel_survey_definition_reader import (
 )
 from survey_definition.survey_definition import SurveyDefinition
 from survey_definition.survey_definition_reader import SurveyDefinitionReader
-from scripts.excel_to_csv_generator import (
+from scripts.generate_csv_from_excel import (
     CsvCopyEditedError,
     ExcelToCsvGenerator,
     release_csv_folder,
@@ -37,11 +37,11 @@ from scripts.generate_widgets_configs import generate_widgets_configs
 from scripts.generate_widgets import generate_widgets
 from scripts.generate_choices import generate_choices
 from scripts.generate_input_range import generate_input_range
-from scripts.labels_generator import LabelsGenerator
+from scripts.generate_labels import LabelsGenerator
 from scripts.generate_UI_tests import generate_UI_tests
 from scripts.generate_questionnaire_list import generate_questionnaire_list
 from scripts.generate_questionnaire_dictionary import generate_questionnaire_dictionary
-from scripts.conditionals_generator import ConditionalsGenerator
+from scripts.generate_conditionals import ConditionalsGenerator
 
 # Supported script aliases for the --only argument, mapping to the actual script
 # keys in the config file's enabled_scripts section.

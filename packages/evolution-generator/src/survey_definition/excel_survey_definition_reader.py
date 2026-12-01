@@ -92,7 +92,7 @@ class ExcelSurveyDefinitionReader(SurveyDefinitionReader):
         self._check_headers(sheet_name, headers, expected_headers)
         return headers
 
-    # The methods below give the CSV copy (excel_to_csv_generator.py) access to every
+    # The methods below give the CSV copy (generate_csv_from_excel.py) access to every
     # sheet's rows: the scripts read the survey definition instead.
 
     @property
