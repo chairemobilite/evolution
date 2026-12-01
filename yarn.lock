@@ -7444,7 +7444,7 @@ __metadata:
     prettier: "npm:^3.9.10"
     react: "npm:^19.2.3"
     react-i18next: "npm:^16.5.3"
-    react-router: "npm:^7.18.2"
+    react-router: "npm:^7.18.7"
     rimraf: "npm:^6.1.4"
     slugify: "npm:^1.6.6"
     typescript: "npm:^5.9.3"
@@ -8485,7 +8485,7 @@ __metadata:
     react-markdown: "npm:^10.1.0"
     react-modal: "npm:^3.16.3"
     react-redux: "npm:^9.2.0"
-    react-router: "npm:^7.18.2"
+    react-router: "npm:^7.18.7"
     react-select: "npm:^5.10.2"
     react-spinners: "npm:^0.17.0"
     react-table: "npm:^7.8.0"
@@ -13718,19 +13718,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-router@npm:^7.18.2":
-  version: 7.18.2
-  resolution: "react-router@npm:7.18.2"
+"react-router@npm:^7.18.2, react-router@npm:^7.18.7":
+  version: 7.18.7
+  resolution: "react-router@npm:7.18.7"
   dependencies:
     cookie: "npm:^1.0.1"
     set-cookie-parser: "npm:^2.6.0"
   peerDependencies:
+    "@types/react": ">=18"
     react: ">=18"
     react-dom: ">=18"
   peerDependenciesMeta:
+    "@types/react":
+      optional: true
     react-dom:
       optional: true
-  checksum: 10c0/513b04adf020fcf95124557418e003d16b175765045332858d5817b045e49dfe33b529c4871c57b0cddf24fa5432589ffc45d1a9a5b398b069f02adb755fab15
+  checksum: 10c0/6c7010ae75e15d55c663921f7e7083ec2bbb4859d70158f11e24f28f97132317abf9aaa4a2545b34da35623ee26a67f0367016c1d10a9c261f5c7ae518e352d0
   languageName: node
   linkType: hard
 
