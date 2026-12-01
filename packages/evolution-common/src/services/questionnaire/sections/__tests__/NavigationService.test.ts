@@ -798,6 +798,64 @@ describe('With repeated sections per household members, skipping select in natur
             });
         });
 
+        test('should stay on requested section for activated object if requested section in a repeated block is enabled and visible', () => {
+            // Simulates refreshing the page while in a repeated section
+            const requestedSection = 'visitedPlaces';
+            const expectedSection = 'visitedPlaces';
+
+            // Prepare the interview with section navigation history and a household
+            const testInterview = _cloneDeep(interview);
+            testInterview.response._sections = {
+                home: { _startedAt: 1, _isCompleted: true },
+                householdMembers: { _startedAt: 2, _isCompleted: true },
+                personsTrips: {
+                    _startedAt: 6,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 6, _isCompleted: true },
+                    personId2: { _startedAt: 22, _isCompleted: true }
+                },
+                selectPerson: {
+                    _startedAt: 9,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 9, _isCompleted: true },
+                    personId2: { _startedAt: 24, _isCompleted: true }
+                },
+                visitedPlaces: {
+                    _startedAt: 12,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 12, _isCompleted: true },
+                    personId2: { _startedAt: 28 }
+                },
+                travelBehavior: {
+                    _startedAt: 20,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 20, _isCompleted: true }
+                },
+                _actions: [
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
+                ]
+            };
+            Object.assign(testInterview.response, hhWithPersonsResponse);
+            testInterview.response._activePersonId = 'personId2';
+
+            // Navigate to requested section
+            const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
+            expect(nextSectionResult).toEqual({
+                targetSection: {
+                    sectionShortname: expectedSection,
+                    iterationContext: ['personId2']
+                }
+            });
+        });
+
         test('should navigate to object selection section if requested section in a repeated block but no active object', () => {
             const requestedSection = 'travelBehavior';
             const expectedSection = 'selectPerson';
