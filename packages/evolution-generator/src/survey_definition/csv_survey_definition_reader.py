@@ -5,7 +5,7 @@
 # Note: This module reads the survey definition from a folder of CSV files, one per
 # table (Sections.csv, Widgets.csv, ...), with the same columns as the sheets of the
 # Generator Excel file. It is the layout the CSV copy of the Excel file is written in
-# (see excel_to_csv_generator.py), so that copy can become the files a survey is edited in.
+# (see generate_csv_from_excel.py), so that copy can become the files a survey is edited in.
 import csv
 import os
 from typing import List, Optional, Sequence

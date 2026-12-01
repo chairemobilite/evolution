@@ -11,7 +11,7 @@ from helpers.generator_helpers import (
     get_label_context_flags,
     is_ts_file,
 )
-from scripts.labels_generator import LabelFormatter, LabelsGenerator
+from scripts.generate_labels import LabelFormatter, LabelsGenerator
 from survey_definition.choices_definition import ChoiceDefinition
 from survey_definition.survey_definition import SurveyDefinition
 

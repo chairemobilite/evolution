@@ -20,7 +20,7 @@ from helpers.generator_helpers import (
 from tests.mocked_excel import add_mocked_excel_sheet, create_mocked_excel_data
 from tests.parametrize_cases import cases
 import scripts.generate_survey as generate_survey_module
-from scripts.excel_to_csv_generator import (
+from scripts.generate_csv_from_excel import (
     COPY_CHECKSUMS_FILE_NAME,
     CsvCopyEditedError,
     ExcelToCsvGenerator,

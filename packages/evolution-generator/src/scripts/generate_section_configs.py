@@ -8,7 +8,7 @@ from helpers.generator_helpers import (
     INDENT,
     add_generator_comment,
 )
-from scripts.labels_generator import LabelsGenerator
+from scripts.generate_labels import LabelsGenerator
 from survey_definition.survey_definition import SurveyDefinition
 import os
 import shutil

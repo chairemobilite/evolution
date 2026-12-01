@@ -8,7 +8,7 @@
 # may omit logical_operator, value_when_hidden must agree).
 #
 # This module only defines the shape and the checks. See survey_definition.py for the
-# bundle of all tables, and scripts/conditionals_generator.py for TypeScript generation.
+# bundle of all tables, and scripts/generate_conditionals.py for TypeScript generation.
 
 from typing import Literal, Self
 

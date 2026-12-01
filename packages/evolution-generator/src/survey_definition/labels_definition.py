@@ -7,7 +7,7 @@
 # one translation, written to locales/<language>/<namespace>.yaml under its key.
 #
 # This module only defines the shape and the checks; it does not read any input source.
-# See survey_definition.py for the bundle of all tables, and scripts/labels_generator.py
+# See survey_definition.py for the bundle of all tables, and scripts/generate_labels.py
 # for the YAML generation.
 
 from typing import Any, Self
