@@ -157,24 +157,37 @@ export type InputCheckboxType = BaseQuestionType & {
     customAlignmentLengths?: number[];
 };
 
-export type InputRadioType = BaseQuestionType & {
-    inputType: 'radio';
-    choices: RadioChoiceType[] | ParsingFunction<RadioChoiceType[]>;
-    // string css style for the icon size, for example '2em'
-    iconSize?: string;
-    seed?: number;
-    shuffle?: boolean;
-    addCustom?: boolean;
-    sameLine?: boolean;
-    customLabel?: I18nData;
-    customChoice?: string;
-    customPath?: string;
-    datatype?: 'string' | 'integer' | 'float' | 'text' | 'boolean';
-    columns?: number;
-    rows?: number;
-    alignment?: WidgetSpaceAlign;
-    customAlignmentLengths?: number[];
-};
+/**
+ * A radio's custom choice shows a text input, whose value is saved at
+ * `customPath`. One without the other would show the input but lose the typed
+ * text, or never show it, so they are set together or not at all.
+ */
+type RadioCustomChoiceConfig =
+    | {
+          /** Choice value that shows a text input when selected, e.g. 'other' */
+          customChoice: string;
+          /** Response path where the text typed for `customChoice` is saved */
+          customPath: string;
+      }
+    | { customChoice?: never; customPath?: never };
+
+export type InputRadioType = BaseQuestionType &
+    RadioCustomChoiceConfig & {
+        inputType: 'radio';
+        choices: RadioChoiceType[] | ParsingFunction<RadioChoiceType[]>;
+        // string css style for the icon size, for example '2em'
+        iconSize?: string;
+        seed?: number;
+        shuffle?: boolean;
+        addCustom?: boolean;
+        sameLine?: boolean;
+        customLabel?: I18nData;
+        datatype?: 'string' | 'integer' | 'float' | 'text' | 'boolean';
+        columns?: number;
+        rows?: number;
+        alignment?: WidgetSpaceAlign;
+        customAlignmentLengths?: number[];
+    };
 
 export type InputRadioNumberType = BaseQuestionType & {
     inputType: 'radioNumber';
