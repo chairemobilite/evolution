@@ -547,11 +547,23 @@ class TestLabels:
             "in another language"
         )
 
-    def test_reports_a_label_one_missing_a_language(self):
-        assert _row_issue(_row(**{"label_one::fr": "Ton nom"})) == (
-            "Error in Widgets - Invalid row 2: label_one::en is required when "
-            "label_one is set in another language"
+    def test_label_one_can_be_set_in_only_some_survey_languages(self):
+        """E.g. the French text is the same for one or many: label is used instead."""
+        widget = _definition(_row(**{"label_one::fr": "Ton nom"}))
+        assert widget.label_one == {"fr": "Ton nom"}
+
+    def test_warns_about_a_label_one_missing_a_language(self):
+        widgets = _widgets([_row(**{"label_one::fr": "Ton nom"})])
+        assert widgets.warnings(CONTEXT["languages"]) == [
+            "Widgets sheet, row 2: label_one is not set in ['label_one::en'], so "
+            "label is used instead for one."
+        ]
+
+    def test_has_no_label_one_warning_when_in_every_survey_language(self):
+        widgets = _widgets(
+            [_row(**{"label_one::fr": "Ton nom", "label_one::en": "Your name"})]
         )
+        assert widgets.warnings(CONTEXT["languages"]) == []
 
     def test_reads_label_one_in_every_language(self):
         widget = _definition(
