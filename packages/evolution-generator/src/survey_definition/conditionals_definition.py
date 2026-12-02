@@ -176,9 +176,7 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
                     context=info.context,
                     sheet_rules=[],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(conditionals)
+                return cls._built_table(rows, conditionals, issues, handler, info)
         return handler(rows)
 
     @model_validator(mode="after")

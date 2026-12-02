@@ -221,7 +221,5 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
                         fields_in_survey_languages(info, cls._column_prefix_by_field),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(input_ranges)
+                return cls._built_table(rows, input_ranges, issues, handler, info)
         return handler(rows)

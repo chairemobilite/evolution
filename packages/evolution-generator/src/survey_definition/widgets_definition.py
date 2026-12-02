@@ -977,9 +977,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
                         fields_in_survey_languages(info, cls._column_prefix_by_field),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                table = handler(widgets)
+                table = cls._built_table(rows, widgets, issues, handler, info)
                 # Every row passed, so the widgets are the rows not skipped, in order.
                 table._row_numbers = [
                     row_number
@@ -1128,13 +1126,17 @@ class Widgets(SurveyTable[WidgetDefinition]):
 
     def warnings(self) -> list[str]:
         """
-        The problems that don't reject the sheet, one per row and problem (see
+        The problems that don't reject the sheet: the base class's (see
+        SurveyTable.warnings), then one per row and problem (see
         WidgetDefinition.warnings), e.g. a column a Custom widget doesn't use.
         """
         return [
-            f"Widgets sheet, row {row_number}: {warning}"
-            for row_number, widget in self.numbered()
-            for warning in widget.warnings
+            *super().warnings(),
+            *(
+                f"Widgets sheet, row {row_number}: {warning}"
+                for row_number, widget in self.numbered()
+                for warning in widget.warnings
+            ),
         ]
 
 

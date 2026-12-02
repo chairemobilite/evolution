@@ -244,9 +244,7 @@ class Choices(SurveyTable[ChoiceDefinition]):
                         fields_in_survey_languages(info, cls._column_prefix_by_field)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(choices)
+                return cls._built_table(rows, choices, issues, handler, info)
         return handler(rows)
 
     @model_validator(mode="after")

@@ -148,7 +148,5 @@ class Labels(SurveyTable[LabelDefinition]):
                         fields_in_survey_languages(info, cls._column_prefix_by_field)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(labels)
+                return cls._built_table(rows, labels, issues, handler, info)
         return handler(rows)

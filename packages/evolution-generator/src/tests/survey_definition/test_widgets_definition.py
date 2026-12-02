@@ -1439,6 +1439,16 @@ class TestWarnings:
             "Widgets sheet, row 4",
         ]
 
+    def test_lists_the_fields_the_table_does_not_read_first(self):
+        # See SurveyTable.warnings: the warnings every table may have come first.
+        widgets = _widgets(
+            [_row("Custom", validation="mapCustomValidation", custom_paht="")]
+        )
+        assert [warning.split(":")[0] for warning in widgets.warnings()] == [
+            "Widgets table has fields it doesn't read, so they are ignored",
+            "Widgets sheet, row 2",
+        ]
+
     def test_reports_the_columns_a_built_in_widget_does_not_use(self):
         # Only a Custom widget keeps them (see _INPUT_TYPES_KEEPING_UNUSED_COLUMNS).
         assert _row_issue(_row("BuiltIn", validation="emailValidation")).startswith(
