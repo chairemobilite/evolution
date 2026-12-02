@@ -231,7 +231,7 @@ class SurveyDefinition(BaseModel):
             warning
             for field_name in type(self).model_fields
             if isinstance(table := getattr(self, field_name), SurveyTable)
-            for warning in table.warnings()
+            for warning in table.warnings(self.languages)
         ]
 
 

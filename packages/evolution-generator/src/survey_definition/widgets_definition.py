@@ -1124,7 +1124,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
             return "Must name the widget just before or after this one."
         return None
 
-    def warnings(self) -> list[str]:
+    def warnings(self, languages: Sequence[str]) -> list[str]:
         """
         The problems that don't reject the sheet, one per row and problem (see
         WidgetDefinition.warnings), e.g. a column a Custom widget doesn't use.

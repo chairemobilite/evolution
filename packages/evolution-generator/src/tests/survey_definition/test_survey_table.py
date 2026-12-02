@@ -29,7 +29,7 @@ class _TableWithoutWarnings(SurveyTable[_Row]):
 
 def test_a_table_without_warnings_keeps_the_default():
     table = _TableWithoutWarnings([{"name": "home"}])
-    assert table.warnings() == []
+    assert table.warnings(languages=[]) == []
 
 
 def test_a_table_reads_like_the_list_of_its_rows():
