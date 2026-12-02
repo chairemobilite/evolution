@@ -155,7 +155,7 @@ describe('Render InputRadio with various parameter combinations, all parameters'
     });
 
     test('With custom choice', () => {
-        const testWidgetConfig = Object.assign({}, widgetConfig, { addCustom: true, customChoice: 'val2' });
+        const testWidgetConfig = Object.assign({}, widgetConfig, { addCustom: true, customChoice: 'val2', customPath: 'test.fooCustom' });
         const { container } = render(
             <InputRadio
                 id={'test'}
@@ -166,13 +166,39 @@ describe('Render InputRadio with various parameter combinations, all parameters'
                 interview={interviewAttributes}
                 user={userAttributes}
                 path='foo.test'
+                customPath='test.fooCustom'
                 customId='foo.test.custom'
-                
             />
         );
         expect(container).toMatchSnapshot();
     });
-    
+
+    test.each([
+        { description: 'customChoice and customPath', customPath: 'test.fooCustom', expectTextInput: true, expectErrorLog: false },
+        { description: 'customChoice without customPath', customPath: undefined, expectTextInput: false, expectErrorLog: true }
+    ])('Custom choice text input: $description', ({ customPath, expectTextInput, expectErrorLog }) => {
+        const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => { /* nothing to do */ });
+        // Cast, as the type itself rejects a customChoice without customPath
+        const testWidgetConfig = Object.assign({}, widgetConfig, { customChoice: 'val2', customPath }) as any;
+        const { container } = render(
+            <InputRadio
+                id={'test'}
+                onValueChange={() => { /* nothing to do */ }}
+                widgetConfig={testWidgetConfig}
+                value='val2'
+                inputRef={React.createRef()}
+                interview={interviewAttributes}
+                user={userAttributes}
+                path='foo.test'
+                customPath={customPath}
+                customId='foo.test.custom'
+            />
+        );
+        expect(container.querySelector('input[type="text"]') !== null).toEqual(expectTextInput);
+        expect(errorSpy).toHaveBeenCalledTimes(expectErrorLog ? 1 : 0);
+        errorSpy.mockRestore();
+    });
+
 });
 
 describe('Render InputRadio with minimum parameters', () => {
