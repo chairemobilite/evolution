@@ -367,14 +367,20 @@ class TestSurveyDefinitionWarnings:
                 self._widget(input_type="Custom", validation="homeCustomValidation")
             ],
         )
-        assert survey_definition.warnings() == survey_definition.widgets.warnings()
+        assert survey_definition.warnings() == survey_definition.widgets.warnings(
+            survey_definition.languages
+        )
         assert len(survey_definition.warnings()) == 1
 
     def test_lists_the_warnings_of_every_table_in_declaration_order(self, monkeypatch):
         # A table that overrides SurveyTable.warnings is collected without any change
         # to SurveyDefinition.
-        monkeypatch.setattr(Labels, "warnings", lambda self: ["Labels warning"])
-        monkeypatch.setattr(Sections, "warnings", lambda self: ["Sections warning"])
+        monkeypatch.setattr(
+            Labels, "warnings", lambda self, languages: ["Labels warning"]
+        )
+        monkeypatch.setattr(
+            Sections, "warnings", lambda self, languages: ["Sections warning"]
+        )
         survey_definition = SurveyDefinition(
             languages=["fr"],
             sections=[self._SECTION],
@@ -385,5 +391,5 @@ class TestSurveyDefinitionWarnings:
         assert survey_definition.warnings() == [
             "Sections warning",
             "Labels warning",
-            *survey_definition.widgets.warnings(),
+            *survey_definition.widgets.warnings(survey_definition.languages),
         ]

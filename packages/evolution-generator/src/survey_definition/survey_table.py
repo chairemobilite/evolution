@@ -6,7 +6,7 @@
 # the tables share, whatever their rows. Each table's module defines its own rows and
 # checks (see sections_definition.py), and survey_definition.py bundles the tables.
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 from pydantic import BaseModel, RootModel
 
@@ -20,10 +20,11 @@ class SurveyTable[M: BaseModel](RootModel[list[M]]):
     them, but it can still have problems that don't reject it: see `warnings`.
     """
 
-    def warnings(self) -> list[str]:
+    def warnings(self, languages: Sequence[str]) -> list[str]:
         """
-        The problems that don't reject the table, one message each, naming its row. A
-        table without any such problem keeps this default, which returns an empty list.
+        The problems that don't reject the table, one message each, naming its row,
+        given the survey `languages`. A table without any such problem keeps this
+        default, which returns an empty list.
         """
         return []
 
