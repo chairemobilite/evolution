@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking** Generator: `generatorConfigs.yaml` needs a `survey_definition` block (`source: excel` or `csv`, `excel_file_path` and `csv_folder_path`), which replaces the top-level `excel_file_path` and `enabled_scripts.copy_excel_to_csv`. The Generator stops on an old config and shows the block to paste (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
 - Generator: the `Conditionals` and `Choices` sheets are optional, like `InputRange`, and `conditionals.tsx` and `choices.tsx` aren't written when their table is missing or empty: no generated file imports them then (fixes [#2167](https://github.com/chairemobilite/evolution/issues/2167))
 - Generator: the Excel integrity check now validates the conditional names in the Conditionals, Sections and Choices sheets
+- **Breaking** Radio widgets: `customChoice` and `customPath` must be set together (fixes [#2175](https://github.com/chairemobilite/evolution/issues/2175))
 
 ### Deprecated
 
