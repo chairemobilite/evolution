@@ -51,6 +51,12 @@ CHOICE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
 CHOICE_LABEL_COLUMN_PREFIX = "label::"
 CHOICE_LABEL_ONE_COLUMN_PREFIX = "label_one::"
 
+# Prefixes of the translated columns, by field.
+CHOICE_COLUMN_PREFIX_BY_FIELD: dict[str, str] = {
+    "label": CHOICE_LABEL_COLUMN_PREFIX,
+    "label_one": CHOICE_LABEL_ONE_COLUMN_PREFIX,
+}
+
 
 class ChoiceDefinition(BaseModel):
     """
@@ -105,12 +111,10 @@ class ChoiceDefinition(BaseModel):
         """Treat a blank/whitespace-only cell as an absent key, read the true/false cells, and gather the label::<language> and label_one::<language> columns."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
-            read_booleans(strip_blanks(data), ("hidden",)),
-            "label_one",
-            CHOICE_LABEL_ONE_COLUMN_PREFIX,
-        )
-        return collect_language_columns(data, "label", CHOICE_LABEL_COLUMN_PREFIX)
+        data = read_booleans(strip_blanks(data), ("hidden",))
+        for field_name, column_prefix in CHOICE_COLUMN_PREFIX_BY_FIELD.items():
+            data = collect_language_columns(data, field_name, column_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     choices_name: str = Field(alias="choicesName")
@@ -218,6 +222,9 @@ class Choices(SurveyTable[ChoiceDefinition]):
     ChoiceDefinition objects.
     """
 
+    table_name = "Choices"
+    _column_prefix_by_field = CHOICE_COLUMN_PREFIX_BY_FIELD
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -228,24 +235,16 @@ class Choices(SurveyTable[ChoiceDefinition]):
                 choices, issues = collect_sheet_issues(
                     rows=rows,
                     model=ChoiceDefinition,
-                    table_name="Choices",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
                     # (e.g. a label::fe typo), reported once for the sheet.
                     sheet_rules=[
-                        fields_in_survey_languages(
-                            info,
-                            {
-                                "label": CHOICE_LABEL_COLUMN_PREFIX,
-                                "label_one": CHOICE_LABEL_ONE_COLUMN_PREFIX,
-                            },
-                        )
+                        fields_in_survey_languages(info, cls._column_prefix_by_field)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(choices)
+                return cls._built_table(rows, choices, issues, handler, info)
         return handler(rows)
 
     @model_validator(mode="after")

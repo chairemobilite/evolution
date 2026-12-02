@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: the interview summary shows the bird distance and the bird speed of each trip beside its duration (fixes [#2173](https://github.com/chairemobilite/evolution/issues/2173))
 - Export: CSV files of the survey objects, created from the corrected responses ([#2182](https://github.com/chairemobilite/evolution/pull/2182))
 - Generator: the survey definition can be edited as a folder of CSV files instead of the Excel file (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
+- Generator: the survey definition check lists the fields a table doesn't read, e.g. a misspelled header, and suggests the closest known field: a warning, or with the table's errors when it has some. Every table may have a `comments` field (fixes [#2195](https://github.com/chairemobilite/evolution/issues/2195))
 
 ### Changed
 

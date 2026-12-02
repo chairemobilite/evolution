@@ -197,6 +197,9 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
     to check it again.
     """
 
+    table_name = "InputRange"
+    _column_prefix_by_field = INPUT_RANGE_COLUMN_PREFIX_BY_FIELD
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -208,19 +211,15 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
                 input_ranges, issues = collect_sheet_issues(
                     rows=rows,
                     model=InputRangeDefinition,
-                    table_name="InputRange",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label or unit is in another
                     # language (e.g. a unit::fe typo), reported once for the sheet.
                     sheet_rules=[
                         unique_field("input_range_name"),
-                        fields_in_survey_languages(
-                            info, INPUT_RANGE_COLUMN_PREFIX_BY_FIELD
-                        ),
+                        fields_in_survey_languages(info, cls._column_prefix_by_field),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(input_ranges)
+                return cls._built_table(rows, input_ranges, issues, handler, info)
         return handler(rows)

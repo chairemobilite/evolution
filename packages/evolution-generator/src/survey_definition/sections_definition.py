@@ -55,6 +55,9 @@ _SECTION_BOOLEAN_FIELD_NAMES = ("in_nav", "template", "has_preload")
 # Prefix of the title columns: one per survey language, e.g. title_fr, title_en.
 SECTION_TITLE_COLUMN_PREFIX = "title_"
 
+# Prefix of the translated columns, by field.
+SECTION_COLUMN_PREFIX_BY_FIELD: dict[str, str] = {"title": SECTION_TITLE_COLUMN_PREFIX}
+
 
 class SectionDefinition(BaseModel):
     """
@@ -125,11 +128,10 @@ class SectionDefinition(BaseModel):
         """Treat a blank/whitespace-only cell as an absent key, read the true/false cells, and gather the title_<language> columns into `title`."""
         if not isinstance(data, dict):
             return data
-        return collect_language_columns(
-            read_booleans(strip_blanks(data), _SECTION_BOOLEAN_FIELD_NAMES),
-            "title",
-            SECTION_TITLE_COLUMN_PREFIX,
-        )
+        data = read_booleans(strip_blanks(data), _SECTION_BOOLEAN_FIELD_NAMES)
+        for field_name, column_prefix in SECTION_COLUMN_PREFIX_BY_FIELD.items():
+            data = collect_language_columns(data, field_name, column_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     section: str
@@ -230,6 +232,9 @@ class Sections(SurveyTable[SectionDefinition]):
     SectionDefinition objects.
     """
 
+    table_name = "Sections"
+    _column_prefix_by_field = SECTION_COLUMN_PREFIX_BY_FIELD
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -245,19 +250,15 @@ class Sections(SurveyTable[SectionDefinition]):
                 sections, issues = collect_sheet_issues(
                     rows=rows,
                     model=SectionDefinition,
-                    table_name="Sections",
+                    table_name=cls.table_name,
                     context=info.context,
                     sheet_rules=[
                         unique_field("section"),
                         unique_field("abbreviation"),
-                        fields_in_survey_languages(
-                            info, {"title": SECTION_TITLE_COLUMN_PREFIX}
-                        ),
+                        fields_in_survey_languages(info, cls._column_prefix_by_field),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(sections)
+                return cls._built_table(rows, sections, issues, handler, info)
         return handler(rows)
 
     @model_validator(mode="after")

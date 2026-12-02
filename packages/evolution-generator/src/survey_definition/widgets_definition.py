@@ -61,6 +61,12 @@ WIDGET_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
 WIDGET_LABEL_COLUMN_PREFIX = "label::"
 WIDGET_LABEL_ONE_COLUMN_PREFIX = "label_one::"
 
+# Prefixes of the translated columns, by field.
+WIDGET_COLUMN_PREFIX_BY_FIELD: dict[str, str] = {
+    "label": WIDGET_LABEL_COLUMN_PREFIX,
+    "label_one": WIDGET_LABEL_ONE_COLUMN_PREFIX,
+}
+
 # The widget types the generator writes (see generate_widgets.py::generate_widget_statement).
 WidgetInputType = Literal[
     "Custom",
@@ -544,12 +550,11 @@ class WidgetDefinition(BaseModel):
         """Treat a blank/whitespace-only cell as an absent key, gather the label columns, and read the cells a spreadsheet may have changed (see below)."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
-            strip_blanks(data), "label_one", WIDGET_LABEL_ONE_COLUMN_PREFIX
-        )
-        data = collect_language_columns(data, "label", WIDGET_LABEL_COLUMN_PREFIX)
+        data = strip_blanks(data)
+        for field_name, column_prefix in WIDGET_COLUMN_PREFIX_BY_FIELD.items():
+            data = collect_language_columns(data, field_name, column_prefix)
         # A spreadsheet stores a value like 97 or 1.5 as a number.
-        for field_name in ("custom_choice", "default_value"):
+        for field_name in ("custom_choice", "default_value", "comments"):
             value = data.get(field_name)
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 data[field_name] = str(value)
@@ -947,6 +952,9 @@ class Widgets(SurveyTable[WidgetDefinition]):
     # section_names). None when built from something else than rows.
     _section_names: list[str] | None = PrivateAttr(default=None)
 
+    table_name = "Widgets"
+    _column_prefix_by_field = WIDGET_COLUMN_PREFIX_BY_FIELD
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -958,7 +966,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
                 widgets, issues = collect_sheet_issues(
                     rows=rows,
                     model=WidgetDefinition,
-                    table_name="Widgets",
+                    table_name=cls.table_name,
                     context=info.context,
                     is_skipped=_is_inactive_row,
                     # The rows check that no survey language is missing; this rule
@@ -966,18 +974,10 @@ class Widgets(SurveyTable[WidgetDefinition]):
                     # (e.g. a label::fe typo), reported once for the sheet.
                     sheet_rules=[
                         _unique_question_names,
-                        fields_in_survey_languages(
-                            info,
-                            {
-                                "label": WIDGET_LABEL_COLUMN_PREFIX,
-                                "label_one": WIDGET_LABEL_ONE_COLUMN_PREFIX,
-                            },
-                        ),
+                        fields_in_survey_languages(info, cls._column_prefix_by_field),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                table = handler(widgets)
+                table = cls._built_table(rows, widgets, issues, handler, info)
                 # Every row passed, so the widgets are the rows not skipped, in order.
                 table._row_numbers = [
                     row_number
@@ -1126,13 +1126,17 @@ class Widgets(SurveyTable[WidgetDefinition]):
 
     def warnings(self) -> list[str]:
         """
-        The problems that don't reject the sheet, one per row and problem (see
+        The problems that don't reject the sheet: the base class's (see
+        SurveyTable.warnings), then one per row and problem (see
         WidgetDefinition.warnings), e.g. a column a Custom widget doesn't use.
         """
         return [
-            f"Widgets sheet, row {row_number}: {warning}"
-            for row_number, widget in self.numbered()
-            for warning in widget.warnings
+            *super().warnings(),
+            *(
+                f"Widgets sheet, row {row_number}: {warning}"
+                for row_number, widget in self.numbered()
+                for warning in widget.warnings
+            ),
         ]
 
 

@@ -514,6 +514,12 @@ class TestInputTypeRules:
             field_name="default_value",
             extra={"default_value": 1.5},
         ),
+        dict(
+            id="comments",
+            input_type="String",
+            field_name="comments",
+            extra={"comments": 12},
+        ),
     )
     def test_reads_a_number_as_text(self, input_type, field_name, extra):
         value = getattr(_definition(_row(input_type, **extra)), field_name)
@@ -1431,6 +1437,16 @@ class TestWarnings:
         assert [warning.split(":")[0] for warning in widgets.warnings()] == [
             "Widgets sheet, row 2",
             "Widgets sheet, row 4",
+        ]
+
+    def test_lists_the_fields_the_table_does_not_read_first(self):
+        # See SurveyTable.warnings: the warnings every table may have come first.
+        widgets = _widgets(
+            [_row("Custom", validation="mapCustomValidation", custom_paht="")]
+        )
+        assert [warning.split(":")[0] for warning in widgets.warnings()] == [
+            "Widgets table has fields it doesn't read, so they are ignored",
+            "Widgets sheet, row 2",
         ]
 
     def test_reports_the_columns_a_built_in_widget_does_not_use(self):
