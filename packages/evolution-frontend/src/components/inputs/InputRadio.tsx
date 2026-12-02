@@ -126,6 +126,13 @@ export class InputRadio extends React.Component<InputRadioProps, InputRadioState
         };
         this.customInputRef = React.createRef();
         this.customInputRadioRef = React.createRef();
+        if (props.widgetConfig.customChoice !== undefined && !props.customPath) {
+            // The typed text is only saved at customPath, so the text input is not shown without it. Log as an
+            // error: it is a survey configuration bug that would lose the participant's answer.
+            console.error(
+                `InputRadio ${props.path}: customChoice '${props.widgetConfig.customChoice}' has no customPath, its text input is not shown`
+            );
+        }
     }
 
     onContainerClick = (
@@ -262,7 +269,7 @@ export class InputRadio extends React.Component<InputRadioProps, InputRadioState
                     onContainerClick={this.onContainerClick}
                     onLabelClick={this.onLabelClick}
                 >
-                    {choice.value === this.props.widgetConfig.customChoice && (
+                    {this.props.customPath && choice.value === this.props.widgetConfig.customChoice && (
                         <input
                             type="text"
                             tabIndex={-1}
