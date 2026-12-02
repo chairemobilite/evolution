@@ -176,9 +176,11 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
                     context=info.context,
                     table_rules=[],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(conditionals)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(conditionals)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)
 
     @model_validator(mode="after")
@@ -199,8 +201,7 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
         issues.extend(self._logical_operator_issues(groups, prefix))
         issues.extend(self._value_when_hidden_issues(groups, prefix))
 
-        if issues:
-            raise ValueError("\n".join(issues))
+        self._raise_issues(issues, self._unknown_fields_message)
         return self
 
     @staticmethod

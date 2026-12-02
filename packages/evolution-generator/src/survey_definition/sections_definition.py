@@ -262,9 +262,11 @@ class Sections(SurveyTable[SectionDefinition]):
                         ),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(sections)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(sections)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)
 
     @model_validator(mode="after")
@@ -291,6 +293,5 @@ class Sections(SurveyTable[SectionDefinition]):
                     f"{prefix}Invalid parent_section in row {row_number}: "
                     f"{section.parent_section!r} does not match any section value"
                 )
-        if issues:
-            raise ValueError("\n".join(issues))
+        self._raise_issues(issues, self._unknown_fields_message)
         return self

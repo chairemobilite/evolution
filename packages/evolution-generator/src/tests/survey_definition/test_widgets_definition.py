@@ -1168,6 +1168,16 @@ class TestWidgets:
             f"Error in Widgets - Invalid group in row {row_number}: {expected_issue}"
         ]
 
+    def test_lists_the_fields_the_table_does_not_read_with_an_invalid_group(self):
+        # The rows are valid, so the group is checked once the table is built: its
+        # error still lists the fields the table doesn't read (see
+        # SurveyTable._raise_issues).
+        assert _issues([_row("Custom", group="missing", custom_paht="x")]) == [
+            "Error in Widgets - Invalid group in row 2: 'missing' - Does not match any question_name.",
+            "Widgets table has fields it doesn't read, so they are ignored: "
+            "'custom_paht' (did you mean 'custom_path'?)",
+        ]
+
     @cases(
         dict(
             id="two groups naming each other",
@@ -1499,6 +1509,18 @@ class TestWarnings:
         ] == [
             "Widgets table, row 2",
             "Widgets table, row 4",
+        ]
+
+    def test_lists_the_fields_the_table_does_not_read_first(self):
+        # See SurveyTable.warnings: the warnings every table may have come first.
+        widgets = _widgets(
+            [_row("Custom", validation="mapCustomValidation", custom_paht="")]
+        )
+        assert [
+            warning.split(":")[0] for warning in widgets.warnings(CONTEXT["languages"])
+        ] == [
+            "Widgets table has fields it doesn't read, so they are ignored",
+            "Widgets table, row 2",
         ]
 
     def test_reports_the_fields_a_built_in_widget_does_not_use(self):

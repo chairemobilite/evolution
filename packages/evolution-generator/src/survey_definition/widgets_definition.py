@@ -1045,9 +1045,10 @@ class Widgets(SurveyTable[WidgetDefinition]):
                         ),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
                 table = handler(widgets)
+                table._unknown_fields_message = unknown_fields_message
                 # Every row passed, so the widgets are the rows not skipped, in order.
                 table._row_numbers = [
                     row_number
@@ -1105,8 +1106,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
                     f"{prefix}Invalid join_with in row {row_number}: "
                     f"{widget.appearance.join_with!r} - {reason}"
                 )
-        if issues:
-            raise ValueError("\n".join(issues))
+        self._raise_issues(issues, self._unknown_fields_message)
 
     def _group_issue(
         self,
@@ -1200,18 +1200,20 @@ class Widgets(SurveyTable[WidgetDefinition]):
 
     def warnings(self, languages: Sequence[str]) -> list[str]:
         """
-        The problems that don't reject the table, one per row and problem: the fields
-        a Custom widget doesn't use (see WidgetDefinition.warnings), then the rows with
+        The problems that don't reject the table: the base class's (see
+        SurveyTable.warnings), then one per row and problem: the fields a Custom
+        widget doesn't use (see WidgetDefinition.warnings), then the rows with
         `label_one` set in some of the survey `languages` but not all (see
         label_one_fallback_warnings).
         """
         return [
+            *super().warnings(languages),
             *(
                 f"Widgets table, row {row_number}: {warning}"
                 for row_number, widget in self.numbered()
                 for warning in widget.warnings
             ),
-            *label_one_fallback_warnings(self.numbered(), "Widgets", languages),
+            *label_one_fallback_warnings(self.numbered(), self.table_name, languages),
         ]
 
 

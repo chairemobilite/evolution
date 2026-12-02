@@ -354,6 +354,48 @@ class TestCheckSurveyDefinitionIntegrityWithWarnings:
         finally:
             delete_file_if_exists(MOCKED_EXCEL_FILE)
 
+    def test_warns_about_a_field_a_table_does_not_read(self):
+        _create_workbook(
+            sections_headers=[*VALID_SECTIONS_HEADERS, "parent_sectoin"],
+            sections_rows=[[*row, ""] for row in VALID_SECTIONS_ROWS],
+        )
+        try:
+            assert check_survey_definition_integrity_with_warnings(
+                MOCKED_EXCEL_FILE
+            ) == (
+                True,
+                [],
+                [
+                    "Sections table has fields it doesn't read, so they are ignored: "
+                    "'parent_sectoin' (did you mean 'parent_section'?)"
+                ],
+            )
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+    def test_lists_a_misspelled_field_with_the_errors_it_causes(self):
+        # Title_fr isn't read, so the title in French is reported missing: the
+        # unknown field, listed with the errors, is the real cause.
+        _create_workbook(
+            sections_headers=[
+                "Title_fr" if header == "title_fr" else header
+                for header in VALID_SECTIONS_HEADERS
+            ]
+        )
+        try:
+            ok, messages, warnings = check_survey_definition_integrity_with_warnings(
+                MOCKED_EXCEL_FILE
+            )
+            assert ok is False
+            assert any("title_fr is required" in message for message in messages)
+            assert (
+                "Sections table has fields it doesn't read, so they are ignored: "
+                "'Title_fr' (did you mean 'title_fr'?)"
+            ) in messages
+            assert warnings == []
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
     def test_unreadable_file_has_no_warnings(self):
         ok, messages, warnings = check_survey_definition_integrity_with_warnings(
             "nonexistent.xlsx"

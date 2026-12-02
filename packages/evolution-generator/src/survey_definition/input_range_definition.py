@@ -223,7 +223,9 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
                         ),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(input_ranges)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(input_ranges)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)

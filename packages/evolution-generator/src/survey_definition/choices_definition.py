@@ -240,9 +240,11 @@ class Choices(SurveyTable[ChoiceDefinition]):
                         fields_in_survey_languages(info, cls._translated_field_prefixes)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(choices)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(choices)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)
 
     @model_validator(mode="after")
@@ -281,25 +283,28 @@ class Choices(SurveyTable[ChoiceDefinition]):
             )
 
         issues.extend(self._duplicate_value_issues(prefix))
-        if issues:
-            raise ValueError("\n".join(issues))
+        self._raise_issues(issues, self._unknown_fields_message)
         return self
 
     def warnings(self, languages: Sequence[str]) -> list[str]:
         """
-        The problems that don't stop the generation: a choice with `label_one` set in
-        some of the survey `languages` but not all (see label_one_fallback_warnings). A
-        spread row's labels aren't used, so it gets none.
+        The problems that don't stop the generation: the base class's (see
+        SurveyTable.warnings), then a choice with `label_one` set in some of the survey
+        `languages` but not all (see label_one_fallback_warnings). A spread row's
+        labels aren't used, so it gets none.
         """
-        return label_one_fallback_warnings(
-            (
-                (row_number, choice)
-                for row_number, choice in enumerate(self.root, start=2)
-                if choice.spread_choices_name is None
+        return [
+            *super().warnings(languages),
+            *label_one_fallback_warnings(
+                (
+                    (row_number, choice)
+                    for row_number, choice in enumerate(self.root, start=2)
+                    if choice.spread_choices_name is None
+                ),
+                self.table_name,
+                languages,
             ),
-            "Choices",
-            languages,
-        )
+        ]
 
     def _duplicate_value_issues(self, prefix: str) -> list[str]:
         """

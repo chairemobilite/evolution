@@ -144,16 +144,22 @@ class Labels(SurveyTable[LabelDefinition]):
                         fields_in_survey_languages(info, cls._translated_field_prefixes)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(labels)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(labels)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)
 
     def warnings(self, languages: Sequence[str]) -> list[str]:
         """
-        The problems that don't stop the generation: a row with `label_one` set in some
-        of the survey `languages` but not all (see label_one_fallback_warnings).
+        The problems that don't stop the generation: the base class's (see
+        SurveyTable.warnings), then a row with `label_one` set in some of the survey
+        `languages` but not all (see label_one_fallback_warnings).
         """
-        return label_one_fallback_warnings(
-            enumerate(self.root, start=2), "Labels", languages
-        )
+        return [
+            *super().warnings(languages),
+            *label_one_fallback_warnings(
+                enumerate(self.root, start=2), self.table_name, languages
+            ),
+        ]

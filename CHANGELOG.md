@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Generator: the survey definition can be edited as a folder of CSV files instead of the Excel file (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
 - Section navigation can now support dynamic iteration lists and automatic navigation to next section if all iterations are valid (fixes [#2169](https://github.com/chairemobilite/evolution/issues/2169))
 - navigation: the `iterationRule` of type `surveyObjectPath` can use interpolated values in the `path` (fixes [#2311](https://github.com/chairemobilite/evolution/issues/2311))
+- Generator: the survey definition check lists the fields a table doesn't read, e.g. a misspelled header, and suggests the closest known field: a warning, or with the table's errors when it has some. Every table may have a `comments` field (fixes [#2195](https://github.com/chairemobilite/evolution/issues/2195))
 
 ### Changed
 

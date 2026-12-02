@@ -393,3 +393,16 @@ class TestSurveyDefinitionWarnings:
             "Labels warning",
             *survey_definition.widgets.warnings(survey_definition.languages),
         ]
+
+    @pytest.mark.parametrize(
+        "table",
+        [
+            field.annotation
+            for field_name, field in SurveyDefinition.model_fields.items()
+            if field_name != "languages"
+        ],
+        ids=lambda table: table.table_name,
+    )
+    def test_every_table_accepts_a_comments_field(self, table):
+        # Notes for whoever edits the table (see survey_table.py::COMMENT_FIELD_NAMES).
+        assert table.unknown_fields_warning(["comments"]) is None

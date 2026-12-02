@@ -270,6 +270,17 @@ class TestChoices:
             "so label is used instead for one."
         ]
 
+    def test_lists_the_fields_the_table_does_not_read_before_label_one(self):
+        # See SurveyTable.warnings: the warnings every table may have come first.
+        row = self._row("yesNo", **{"label_one::fr": "Oui!", "Comment": "x"})
+        assert [
+            warning.split(":")[0]
+            for warning in self._choices([row]).warnings(CONTEXT["languages"])
+        ] == [
+            "Choices table has fields it doesn't read, so they are ignored",
+            "Choices table, row 2",
+        ]
+
     def test_has_no_label_one_warning_when_in_every_survey_language(self):
         row = self._row("yesNo", **{"label_one::fr": "Oui!", "label_one::en": "Yes!"})
         assert self._choices([row]).warnings(CONTEXT["languages"]) == []
