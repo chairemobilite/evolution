@@ -30,6 +30,11 @@ jest.mock('../ConsentedRoute', () => ({
     default: () => React.createElement('div', null, 'ConsentedRoute')
 }));
 
+jest.mock('../HomeRoute', () => ({
+    __esModule: true,
+    default: () => React.createElement('div', null, 'HomeRoute')
+}));
+
 // Mock page components
 jest.mock('../../pages/HomePage', () => ({
     __esModule: true,
@@ -111,14 +116,14 @@ describe('getParticipantSurveyRoutes', () => {
         });
     });
 
-    const expectedRoutes: Array<{ path: string; wrapperType: 'PublicRoute' | 'PrivateRoute' | 'ConsentedRoute' }> = [
+    const expectedRoutes: Array<{ path: string; wrapperType: 'PublicRoute' | 'PrivateRoute' | 'ConsentedRoute' | 'HomeRoute' }> = [
         { path: '/login', wrapperType: 'ConsentedRoute' },
         { path: '/magic/verify', wrapperType: 'PublicRoute' },
         { path: '/checkMagicEmail', wrapperType: 'PublicRoute' },
         { path: '/unauthorized', wrapperType: 'PublicRoute' },
         { path: '/error', wrapperType: 'PublicRoute' },
-        { path: '/', wrapperType: 'PublicRoute' },
-        { path: '/home', wrapperType: 'PublicRoute' },
+        { path: '/', wrapperType: 'HomeRoute' },
+        { path: '/home', wrapperType: 'HomeRoute' },
         { path: '/*', wrapperType: 'PublicRoute' },
         { path: '/unavailable', wrapperType: 'PrivateRoute' },
         { path: '/survey/:sectionShortname', wrapperType: 'PrivateRoute' },
@@ -149,6 +154,7 @@ describe('getParticipantSurveyRoutes', () => {
                 unmount();
 
                 if (textContent.includes('ConsentedRoute')) return 'ConsentedRoute';
+                if (textContent.includes('HomeRoute')) return 'HomeRoute';
                 if (textContent.includes('PrivateRoute')) return 'PrivateRoute';
                 if (textContent.includes('PublicRoute')) return 'PublicRoute';
                 return 'Unknown';

@@ -19,6 +19,7 @@ import Survey from '../hoc/SurveyWithErrorBoundary';
 import PrivateRoute from 'chaire-lib-frontend/lib/components/routers/PrivateRoute';
 import PublicRoute from 'chaire-lib-frontend/lib/components/routers/PublicRoute';
 import ConsentedRoute from './ConsentedRoute';
+import HomeRoute from './HomeRoute';
 import ParticipantRootLayout from './ParticipantRootLayout';
 
 /**
@@ -51,11 +52,11 @@ const getParticipantSurveyRoutes = (): RouteObject[] => [
             },
             {
                 path: '/',
-                element: <PublicRoute component={HomePage} path="/" />
+                element: <HomeRoute component={HomePage} path="/" />
             },
             {
                 path: '/home',
-                element: <PublicRoute component={HomePage} path="/home" />
+                element: <HomeRoute component={HomePage} path="/home" />
             },
             {
                 path: '/unavailable',
