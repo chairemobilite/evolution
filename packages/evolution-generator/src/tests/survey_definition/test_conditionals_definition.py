@@ -87,7 +87,7 @@ class TestConditionals:
         assert self._issues(rows) == [
             "Error in Conditionals - Invalid conditional_name in row 2: "
             "'has-cars Conditional' - Must be a valid TypeScript identifier "
-            "(letters, digits, '_' or '$', not starting with a digit)."
+            "(letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class')."
         ]
 
     def test_reports_conditional_name_ending_with_custom_conditional(self):
@@ -101,16 +101,26 @@ class TestConditionals:
         )
 
     @cases(
-        dict(id="reserved word", name="class"),
-        dict(id="name conditionals.tsx imports", name="checkConditionals"),
+        dict(
+            id="reserved word",
+            name="class",
+            expected_reason="Must be a valid TypeScript identifier",
+        ),
+        dict(
+            id="name conditionals.tsx imports",
+            name="checkConditionals",
+            expected_reason="Must not be a name conditionals.tsx imports",
+        ),
     )
-    def test_reports_conditional_name_reserved_in_conditionals_file(self, name):
+    def test_reports_conditional_name_reserved_in_conditionals_file(
+        self, name, expected_reason
+    ):
         """`export const <name>` would not compile in conditionals.tsx."""
         issues = self._issues([self._row(name)])
         assert len(issues) == 1
         assert issues[0].startswith(
             f"Error in Conditionals - Invalid conditional_name in row 2: '{name}' - "
-            "Must not be a JavaScript reserved word"
+            f"{expected_reason}"
         )
 
     def test_reports_wrong_type(self):

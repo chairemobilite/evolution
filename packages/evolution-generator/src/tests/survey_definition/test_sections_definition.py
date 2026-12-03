@@ -86,7 +86,7 @@ class TestSections:
         assert self._issues(rows) == [
             "Error in Sections - Invalid section in row 2: '1bad' - "
             "Must be a valid TypeScript identifier "
-            "(letters, digits, '_' or '$', not starting with a digit)."
+            "(letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class')."
         ]
 
     def test_reports_abbreviation_not_ending_with_underscore(self):
@@ -106,7 +106,7 @@ class TestSections:
         assert self._issues(rows) == [
             "Error in Sections - Invalid enable_conditional in row 2: "
             "'has size1' - Must be a valid TypeScript identifier "
-            "(letters, digits, '_' or '$', not starting with a digit)."
+            "(letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class')."
         ]
 
     def test_reports_completion_conditional_that_is_not_a_valid_identifier(self):
@@ -119,7 +119,7 @@ class TestSections:
         assert self._issues(rows) == [
             "Error in Sections - Invalid completion_conditional in row 2: "
             "'is done' - Must be a valid TypeScript identifier "
-            "(letters, digits, '_' or '$', not starting with a digit)."
+            "(letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class')."
         ]
 
     def test_accepts_valid_conditional_names(self):
@@ -328,7 +328,7 @@ class TestSections:
         assert self._issues(rows) == [
             "Error in Sections - Invalid section in row 2: '1bad' - "
             "Must be a valid TypeScript identifier "
-            "(letters, digits, '_' or '$', not starting with a digit).",
+            "(letters, digits, '_' or '$', not starting with a digit, and not a reserved word such as 'class').",
             "Error in Sections - Invalid abbreviation in row 2: 'HM' - "
             "Must end with an underscore ('_'), e.g. 'h_'.",
         ]

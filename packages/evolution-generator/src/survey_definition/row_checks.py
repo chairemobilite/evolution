@@ -6,6 +6,7 @@
 # checking that the source provides the required field names, and turning one row into
 # a definition model, with its problems reported in the Generator's error message format.
 
+import math
 from typing import Any
 
 from pydantic import ValidationError
@@ -150,6 +151,33 @@ def read_whole_numbers(row: dict, field_names: tuple[str, ...]) -> dict:
 
     return {
         key: as_whole_number(value) if key in field_names else value
+        for key, value in row.items()
+    }
+
+
+def read_numbers(row: dict, field_names: tuple[str, ...]) -> dict:
+    """
+    Return `row` with the value of each of `field_names` it holds read as an int or a
+    float when it is a number written as text (e.g. '7', ' -5 ' or '1.5', every cell of
+    a CSV file is text), so a CSV file reads the same number as an Excel number cell.
+    Any other value is kept as is, e.g. 'seven', 'nan' or 'inf'.
+    """
+
+    def as_number(value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
+        try:
+            return int(value)
+        except ValueError:
+            pass
+        try:
+            number = float(value)
+        except ValueError:
+            return value
+        return number if math.isfinite(number) else value
+
+    return {
+        key: as_number(value) if key in field_names else value
         for key, value in row.items()
     }
 

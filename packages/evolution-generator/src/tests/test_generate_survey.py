@@ -32,6 +32,7 @@ from scripts.generate_survey import (
     create_survey_definition_reader,
     generate_survey,
     verify_excel_cli_main,
+    _parse_only_scripts,
 )
 from survey_definition.csv_survey_definition_reader import CsvSurveyDefinitionReader
 from survey_definition.excel_survey_definition_reader import (
@@ -79,6 +80,20 @@ VALID_INPUT_RANGE_HEADERS = [
 ]
 VALID_INPUT_RANGE_ROWS = [["slider", "Min", "Max", "Min", "Max", 0, 100]]
 
+VALID_VALIDATIONS_HEADERS = [
+    "validation_name",
+    "error_name",
+    "path",
+    "comparison_operator",
+    "value",
+    "error_message::fr",
+    "error_message::en",
+]
+VALID_VALIDATIONS_ROWS = [
+    ["between7And18Validation", "tooLow", "", "<", 7, "Trop bas", "Too low"],
+    ["between7And18Validation", "tooHigh", "", ">", 18, "Trop haut", "Too high"],
+]
+
 VALID_WIDGETS_HEADERS = [*WIDGET_REQUIRED_FIELD_NAMES, "label::fr", "label::en"]
 
 
@@ -89,12 +104,14 @@ def _create_workbook(
     sections_headers=VALID_SECTIONS_HEADERS,
     choices_rows=(),
     input_range_rows=None,
+    validations_rows=None,
     widgets_rows=(),
 ):
     """
     Write a workbook whose Widgets sheet holds the survey languages (its
-    label::<language> columns). The InputRange sheet, in French and English, is only
-    added with `input_range_rows`: it is optional.
+    label::<language> columns). The InputRange and Validations sheets, in French and
+    English, are only added with `input_range_rows` and `validations_rows`: they are
+    optional.
     """
     workbook = create_mocked_excel_data("Sections", sections_headers, sections_rows)
     add_mocked_excel_sheet(
@@ -118,6 +135,10 @@ def _create_workbook(
     if input_range_rows is not None:
         add_mocked_excel_sheet(
             workbook, "InputRange", VALID_INPUT_RANGE_HEADERS, input_range_rows
+        )
+    if validations_rows is not None:
+        add_mocked_excel_sheet(
+            workbook, "Validations", VALID_VALIDATIONS_HEADERS, validations_rows
         )
 
 
@@ -287,6 +308,84 @@ class TestCheckSurveyDefinitionIntegrityChoices:
                 "Error in Sections - Required field is missing in row 2. Missing fields: ['abbreviation']",
                 "Error in Choices - Invalid row 2: label::en is required",
             ]
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+
+# The Widgets columns of _number_widget_row.
+NUMBER_WIDGET_HEADERS = [*VALID_WIDGETS_HEADERS, "path", "validation"]
+
+
+# A Number widget of the home section, in French and English, with this validation.
+def _number_widget_row(validation):
+    return [
+        "homeChildren",
+        "Number",
+        True,
+        "home",
+        "Enfants",
+        "Children",
+        "home.children",
+        validation,
+    ]
+
+
+class TestCheckSurveyDefinitionIntegrityValidations:
+    def test_valid_validations_sheet_returns_true(self):
+        _create_workbook(validations_rows=VALID_VALIDATIONS_ROWS)
+        try:
+            assert _check_integrity_errors(MOCKED_EXCEL_FILE) == (True, [])
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+    def test_reports_the_validations_problems_with_the_other_sheets_ones(self):
+        _create_workbook(
+            sections_rows=[["home", "Accueil", "Home", True, "", "", ""]],
+            validations_rows=[
+                ["between7And18Validation", "tooLow", "", "<", "seven", "Trop bas", ""]
+            ],
+        )
+        try:
+            ok, messages = _check_integrity_errors(MOCKED_EXCEL_FILE)
+            assert ok is False
+            assert messages == [
+                "Error in Sections - Required field is missing in row 2. Missing fields: ['abbreviation']",
+                "Error in Validations - Invalid row 2: value must be a number for "
+                "comparison_operator '<', got 'seven'; error_message::en is required",
+            ]
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+    def test_reports_a_widget_validation_missing_from_the_validations_sheet(self):
+        _create_workbook(
+            validations_rows=VALID_VALIDATIONS_ROWS,
+            widgets_headers=NUMBER_WIDGET_HEADERS,
+            widgets_rows=[_number_widget_row("between7And19Validation")],
+        )
+        try:
+            ok, messages = _check_integrity_errors(MOCKED_EXCEL_FILE)
+            assert ok is False
+            assert len(messages) == 1
+            assert messages[0].startswith(
+                "Error in Widgets - Invalid row 2: validation "
+                "'between7And19Validation' is not built in"
+            )
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+    def test_warns_about_a_validation_no_widget_uses(self):
+        _create_workbook(validations_rows=VALID_VALIDATIONS_ROWS)
+        try:
+            assert check_survey_definition_integrity_with_warnings(
+                MOCKED_EXCEL_FILE
+            ) == (
+                True,
+                [],
+                [
+                    "Validations sheet: validation_name 'between7And18Validation' is "
+                    "not used by any active widget"
+                ],
+            )
         finally:
             delete_file_if_exists(MOCKED_EXCEL_FILE)
 
@@ -461,6 +560,55 @@ class TestGenerateSurvey:
         finally:
             delete_file_if_exists(MOCKED_EXCEL_FILE)
 
+    def test_generates_the_validations_and_the_widgets_using_them(self, tmp_path):
+        _create_workbook(
+            validations_rows=VALID_VALIDATIONS_ROWS,
+            widgets_headers=NUMBER_WIDGET_HEADERS,
+            widgets_rows=[_number_widget_row("between7And18Validation")],
+        )
+        config_path = _write_config(tmp_path, _excel_source(MOCKED_EXCEL_FILE))
+        try:
+            generate_survey(
+                str(config_path),
+                only_scripts=_parse_only_scripts("validations,widgets"),
+            )
+            survey_path = tmp_path / "src" / "survey"
+            validations_ts = (survey_path / "common" / "validations.ts").read_text(
+                encoding="utf-8"
+            )
+            assert (
+                "export const between7And18Validation: ValidationFunction = (value) => {"
+                in validations_ts
+            )
+            assert "tooLow: Trop bas" in (
+                tmp_path / "locales" / "fr" / "validations.yaml"
+            ).read_text(encoding="utf-8")
+            widgets_ts = (survey_path / "sections" / "home" / "widgets.tsx").read_text(
+                encoding="utf-8"
+            )
+            assert (
+                "import * as validations from '../../common/validations';" in widgets_ts
+            )
+            assert "validations: validations.between7And18Validation" in widgets_ts
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
+    def test_does_not_generate_the_validations_unless_enabled(self, tmp_path):
+        _create_workbook(validations_rows=VALID_VALIDATIONS_ROWS)
+        config_path = _write_config(
+            tmp_path,
+            _excel_source(MOCKED_EXCEL_FILE),
+            "\n    generate_choices: true\n",
+        )
+        try:
+            generate_survey(str(config_path))
+            assert not (
+                tmp_path / "src" / "survey" / "common" / "validations.ts"
+            ).exists()
+            assert not (tmp_path / "locales" / "fr" / "validations.yaml").exists()
+        finally:
+            delete_file_if_exists(MOCKED_EXCEL_FILE)
+
     def test_keeps_a_text_true_choice_value_of_the_excel_file(self, tmp_path):
         # Only a CSV file reads the text TRUE as true/false: an Excel file has the
         # type of each cell, so its text values are kept as they are.
@@ -577,6 +725,12 @@ class TestCsvSource:
                 ["count", "other", "Autre", "Other", "", ""],
             ],
             input_range_rows=[["slider", "Min", "Max", "Min", "Max", -5, 100]],
+            validations_rows=[
+                *VALID_VALIDATIONS_ROWS,
+                ["ratioValidation", "tooHigh", "", ">", 1.5, "Trop haut", "Too high"],
+                ["ratioValidation", "isOne", "", "===", 1, "Un", "One"],
+                ["ratioValidation", "isOther", "", "===", "other", "Autre", "Other"],
+            ],
         )
         csv_folder_path = tmp_path / "survey_csv"
         excel_survey, csv_survey = tmp_path / "from_excel", tmp_path / "from_csv"
@@ -609,6 +763,11 @@ class TestCsvSource:
             excel_survey / "src" / "survey" / "common" / "choices.tsx"
         ).read_text(encoding="utf-8")
         assert "value: 'True'" in choices_ts
+        # A number of the Validations table is compared as a number in both
+        validations_ts = (
+            excel_survey / "src" / "survey" / "common" / "validations.ts"
+        ).read_text(encoding="utf-8")
+        assert "Number(value) === 1" in validations_ts
         _assert_same_files(excel_survey, csv_survey)
 
     def test_csv_source_releases_the_copy_and_keeps_its_edits(

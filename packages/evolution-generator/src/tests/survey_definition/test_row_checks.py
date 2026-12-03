@@ -12,6 +12,7 @@ from survey_definition.row_checks import (
     as_boolean,
     collect_language_columns,
     raise_if_check_fails,
+    read_numbers,
     read_whole_numbers,
     strip_blanks,
     format_pydantic_errors,
@@ -253,3 +254,23 @@ class TestReadWholeNumbers:
 
     def test_leaves_the_other_fields_as_they_are(self):
         assert read_whole_numbers({"name": "10"}, ("min_value",)) == {"name": "10"}
+
+
+class TestReadNumbers:
+    @cases(
+        dict(id="whole number text", value="7", expected=7),
+        dict(id="negative with spaces", value=" -5 ", expected=-5),
+        dict(id="decimal text", value="1.5", expected=1.5),
+        dict(id="number kept", value=7, expected=7),
+        dict(id="true/false kept", value=True, expected=True),
+        dict(id="word kept", value="seven", expected="seven"),
+        dict(id="not a number kept", value="nan", expected="nan"),
+        dict(id="infinity kept", value="inf", expected="inf"),
+        dict(id="empty text kept", value="", expected=""),
+        dict(id="no value kept", value=None, expected=None),
+    )
+    def test_reads_numbers_written_as_text(self, value, expected):
+        assert read_numbers({"value": value}, ("value",)) == {"value": expected}
+
+    def test_leaves_the_other_fields_as_they_are(self):
+        assert read_numbers({"name": "7"}, ("value",)) == {"name": "7"}
