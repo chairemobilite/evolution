@@ -167,6 +167,7 @@
             "noTrips": "Immobile person",
             "dontKnowTrips": "Don't know if the person is mobile",
             "persons": "Persons",
+            "personRandomSequence": "Position of the person in the random order of the trip diaries",
             "genderAndSexValues": {
                 "female": "Female",
                 "male": "Male",
