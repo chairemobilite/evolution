@@ -6,6 +6,7 @@
  */
 import React, { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faCheck,
@@ -60,17 +61,19 @@ const transitStationSummary = (segment: Segment, label: string): string | undefi
  * Who was driving, for a car passenger segment.
  * A household member is shown with the same person index as that person's panel.
  * The title is the person id.
+ * Another driver type is shown with its translated label.
  * @param segment Segment being summarized
- * @param driverLabel Translated label for the driver question
+ * @param t Translation function of the admin namespace
  * @param personIndexByUuid Person index shown on each person panel, keyed by person id
  */
 const carPassengerDriverSummary = (
     segment: Segment,
-    driverLabel: string,
+    t: TFunction,
     personIndexByUuid: { [personUuid: string]: number } | undefined
 ): JSX.Element => {
+    const driverLabel = t('interviewStats.labels.segment.driverType');
     if (segment.driverType !== 'householdMember') {
-        const driverType = segment.driverType ? segment.driverType.toString() : '?';
+        const driverType = segment.driverType ? t(`interviewStats.labels.driverTypeValues.${segment.driverType}`) : '?';
         return <>({`${driverLabel}: ${driverType}`})</>;
     }
     const personIndex = segment.driverUuid !== undefined ? personIndexByUuid?.[segment.driverUuid] : undefined;
@@ -83,6 +86,37 @@ const carPassengerDriverSummary = (
         </>
     );
 };
+
+/**
+ * Yes or no for an answered boolean, or the label of the answer status otherwise.
+ * @param answer Boolean answer, possibly wrapped in an answer status
+ * @param t Translation function
+ */
+const booleanAnswerSummary = (answer: Segment['paidForParking'], t: TFunction): string => {
+    const value = getAnswerValue(answer);
+    if (value === true) {
+        return t('survey:Yes');
+    }
+    if (value === false) {
+        return t('survey:No');
+    }
+    return getAnswerDisplayString(answer, t);
+};
+
+/**
+ * Translated gender or sex assigned at birth of a person.
+ * With an age, the `_interval` label of the value lets each language and survey
+ * name it by age range (girl or woman, for example), with i18next interval
+ * plurals. Without an age, or for an age outside these ranges, the label of
+ * the value is used.
+ * @param value Gender or sex assigned at birth
+ * @param age Age of the person, in years
+ * @param t Translation function of the admin namespace
+ */
+const genderLabel = (value: string, age: number | undefined, t: TFunction): string =>
+    age === undefined
+        ? t(`interviewStats.labels.genderAndSexValues.${value}`)
+        : t(`interviewStats.labels.genderAndSexValues.${value}_interval`, { postProcess: 'interval', count: age });
 
 /**
  * Bird speed of a trip with its unit, rounded to one decimal.
@@ -150,6 +184,9 @@ export const PersonPanel = ({
         objectUuid: journeyUuid,
         inheritedStatus: personStatusForDisplay
     });
+
+    // Gender, or sex assigned at birth when the survey does not ask for the gender.
+    const genderOrSex = person.gender || person.sexAssignedAtBirth;
 
     // Handle visited places
     const visitedPlacesStats: JSX.Element[] = [];
@@ -241,16 +278,12 @@ export const PersonPanel = ({
                 if (!_isBlank(segment.mode)) {
                     if (segment.mode === 'carDriver') {
                         segmentStats.push(
-                            `(${t('interviewStats.labels.segment.vehicleOccupancy')}: ${getAnswerDisplayString(segment.vehicleOccupancy, t)} | ${t('interviewStats.labels.segment.paidForParking')}: ${getAnswerDisplayString(segment.paidForParking, t)})`
+                            `(${t('interviewStats.labels.segment.vehicleOccupancy')}: ${getAnswerDisplayString(segment.vehicleOccupancy, t)} | ${t('interviewStats.labels.segment.paidForParking')}: ${booleanAnswerSummary(segment.paidForParking, t)})`
                         );
                     } else if (segment.mode === 'carPassenger') {
                         segmentStats.push(
                             <span key={`${segmentId}-driver`}>
-                                {carPassengerDriverSummary(
-                                    segment,
-                                    t('interviewStats.labels.segment.driverType'),
-                                    personIndexByUuid
-                                )}
+                                {carPassengerDriverSummary(segment, t, personIndexByUuid)}
                             </span>
                         );
                     } else if (segment.mode === 'transitBus') {
@@ -277,7 +310,8 @@ export const PersonPanel = ({
                     >
                         {/* One block, so the mode line stays on the same row as the review buttons. */}
                         <div>
-                            <strong>{segment.mode || '?'}</strong>: {segmentStats}
+                            <strong>{segment.mode ? t(`segments:mode:short:${segment.mode}`) : '?'}</strong>:{' '}
+                            {segmentStats}
                         </div>
                         <ObjectAudits
                             audits={auditsByObject?.segments?.[segmentId]}
@@ -370,7 +404,7 @@ export const PersonPanel = ({
                             marginRight: '0.2rem'
                         }}
                     ></span>{' '}
-                    {person.gender || person.sexAssignedAtBirth || '?'} • {person.age ?? '?'}{' '}
+                    {genderOrSex ? genderLabel(genderOrSex, person.age, t) : '?'} • {person.age ?? '?'}{' '}
                     {t('interviewStats.labels.yearsOld')}
                 </summary>
             }
@@ -379,8 +413,10 @@ export const PersonPanel = ({
                 <FontAwesomeIcon icon={faCircleUser} className="faIconLeft" />
                 {person.age} {t('interviewStats.labels.yearsOld')}
             </span>
-            <span className="_widget">{person.gender}</span>
-            <span className="_widget">{person.occupation}</span>
+            <span className="_widget">{person.gender && genderLabel(person.gender, person.age, t)}</span>
+            <span className="_widget">
+                {person.occupation && t(`interviewStats.labels.occupationValues.${person.occupation}`)}
+            </span>
             <span className="_widget">
                 {person.whoWillAnswerForThisPerson !== person._uuid
                     ? t('interviewStats.labels.proxy')
@@ -391,14 +427,18 @@ export const PersonPanel = ({
             {journey?.noWorkTripReason && (
                 <>
                     <span className="_widget _pale _oblique">{t('interviewStats.labels.noWorkTripReason')}</span>
-                    <span className="_widget _pale _oblique">{journey?.noWorkTripReason}</span>
+                    <span className="_widget _pale _oblique">
+                        {t(`interviewStats.labels.noWorkTripReasonValues.${journey.noWorkTripReason}`)}
+                    </span>
                 </>
             )}
 
             {journey?.noSchoolTripReason && (
                 <>
                     <span className="_widget _pale _oblique">{t('interviewStats.labels.noSchoolTripReason')}</span>
-                    <span className="_widget _pale _oblique">{journey?.noSchoolTripReason}</span>
+                    <span className="_widget _pale _oblique">
+                        {t(`interviewStats.labels.noSchoolTripReasonValues.${journey.noSchoolTripReason}`)}
+                    </span>
                 </>
             )}
 

@@ -36,7 +36,13 @@ jest.mock('../../AuditDisplay', () => ({
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, defaultValue?: string) => defaultValue ?? key
+        // A default value replaces the key, and the count of an interval plural is appended to it.
+        t: (key: string, options?: string | { postProcess?: string; count?: number }) => {
+            if (typeof options === 'string') {
+                return options;
+            }
+            return options?.postProcess === 'interval' ? `${key}[${options.count}]` : key;
+        }
     })
 }));
 
@@ -168,6 +174,119 @@ describe('PersonPanel transit stations', () => {
     });
 });
 
+describe('PersonPanel translated values', () => {
+    // SurveyObjectBox is mocked, so the person header is rendered from the props it received.
+    const renderPersonSummary = () => {
+        const personBoxProps = mockSurveyObjectBox.mock.calls.find(([props]) => props.objectType === 'person')?.[0];
+        return render(<>{personBoxProps && 'summary' in personBoxProps ? personBoxProps.summary : null}</>)
+            .container;
+    };
+
+    test.each([
+        {
+            description: 'gender is shown when set',
+            personAttributes: { gender: 'male', sexAssignedAtBirth: 'female' },
+            expected: 'interviewStats.labels.genderAndSexValues.male'
+        },
+        {
+            description: 'sex assigned at birth is shown without a gender',
+            personAttributes: { sexAssignedAtBirth: 'female' },
+            expected: 'interviewStats.labels.genderAndSexValues.female'
+        },
+        {
+            description: 'unknown without gender and sex',
+            personAttributes: {},
+            expected: '?'
+        },
+        {
+            description: 'gender of a person with an age uses the interval label of the age',
+            personAttributes: { gender: 'female', age: 15 },
+            expected: 'interviewStats.labels.genderAndSexValues.female_interval[15]'
+        },
+        {
+            description: 'sex assigned at birth of a newborn uses the interval label of the age',
+            personAttributes: { sexAssignedAtBirth: 'male', age: 0 },
+            expected: 'interviewStats.labels.genderAndSexValues.male_interval[0]'
+        }
+    ])('header: $description', ({ personAttributes, expected }) => {
+        render(
+            <PersonPanel
+                person={{ ...person, ...personAttributes } as Person}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(renderPersonSummary().textContent).toContain(`${expected} •`);
+    });
+
+    test('gender and occupation are translated in the person details', () => {
+        render(
+            <PersonPanel
+                person={{ ...person, gender: 'female', age: 15, occupation: 'fullTimeWorker' } as Person}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('interviewStats.labels.genderAndSexValues.female_interval[15]')).toBeInTheDocument();
+        expect(screen.getByText('interviewStats.labels.occupationValues.fullTimeWorker')).toBeInTheDocument();
+    });
+
+    test('no trip reasons are translated', () => {
+        render(
+            <PersonPanel
+                person={person}
+                journey={{ ...journey, noWorkTripReason: 'workAtHome', noSchoolTripReason: 'holidays' } as Journey}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('interviewStats.labels.noWorkTripReasonValues.workAtHome')).toBeInTheDocument();
+        expect(screen.getByText('interviewStats.labels.noSchoolTripReasonValues.holidays')).toBeInTheDocument();
+    });
+
+    test('segment mode is translated with the short mode label', () => {
+        renderPersonPanel();
+
+        expect(screen.getByText('segments:mode:short:walk')).toBeInTheDocument();
+    });
+
+    test.each([
+        { description: 'paid', paidForParking: { status: 'answered', value: true }, expected: 'survey:Yes' },
+        { description: 'not paid', paidForParking: { status: 'answered', value: false }, expected: 'survey:No' },
+        { description: 'refused', paidForParking: { status: 'refusal' }, expected: 'interviewStats.answerStatus.refusal' },
+        { description: 'not answered', paidForParking: undefined, expected: '?' }
+    ])('paid for parking: $description', ({ paidForParking, expected }) => {
+        const journeyWithCarDriver = {
+            ...journey,
+            trips: [
+                createTrip({
+                    startPlace: { endTime: 100 },
+                    endPlace: { startTime: 200 },
+                    segments: [{ _uuid: segmentUuid, mode: 'carDriver', paidForParking } as Partial<Segment>]
+                })
+            ]
+        } as unknown as Journey;
+
+        render(
+            <PersonPanel
+                person={person}
+                journey={journeyWithCarDriver}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(document.body.textContent).toContain(`interviewStats.labels.segment.paidForParking: ${expected})`);
+    });
+});
+
 describe('PersonPanel car passenger driver', () => {
     const driverUuid = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const otherUuid = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
@@ -217,10 +336,10 @@ describe('PersonPanel car passenger driver', () => {
             shown: '?'
         },
         {
-            description: 'another driver type keeps its value',
+            description: 'another driver type shows its translated label',
             segment: { driverType: 'colleague' },
             personIndexByUuid: { [driverUuid]: 1 },
-            expected: 'interviewStats.labels.segment.driverType: colleague',
+            expected: 'interviewStats.labels.segment.driverType: interviewStats.labels.driverTypeValues.colleague',
             title: undefined,
             shown: undefined
         },
