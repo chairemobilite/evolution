@@ -14,6 +14,7 @@ import type { Segment } from 'evolution-common/lib/services/baseObjects/Segment'
 import type { VisitedPlace } from 'evolution-common/lib/services/baseObjects/VisitedPlace';
 import { SurveyObjectsRegistry } from 'evolution-common/lib/services/baseObjects/SurveyObjectsRegistry';
 import type { AuditForObject } from 'evolution-common/lib/services/audits/types';
+import config from 'evolution-common/lib/config/project.config';
 import { PersonPanel } from '../PersonPanel';
 import { SurveyObjectBox } from '../SurveyObjectBox';
 import { getReviewDecisionStatusForObject } from '../../../../services/admin/reviewDecisionStatusHelper';
@@ -36,7 +37,13 @@ jest.mock('../../AuditDisplay', () => ({
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, defaultValue?: string) => defaultValue ?? key
+        // A default value replaces the key, and a context is appended to it as i18next does.
+        t: (key: string, options?: string | { context?: string }) => {
+            if (typeof options === 'string') {
+                return options;
+            }
+            return options?.context ? `${key}_${options.context}` : key;
+        }
     })
 }));
 
@@ -54,6 +61,7 @@ const mockSurveyObjectBox = SurveyObjectBox as jest.MockedFunction<typeof Survey
 const mockGetReviewDecisionStatusForObject = getReviewDecisionStatusForObject as jest.MockedFunction<
     typeof getReviewDecisionStatusForObject
 >;
+const adultGenderLabelAge = config.ages.adultGenderLabelAge;
 const personUuid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const journeyUuid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const tripUuid = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
@@ -168,6 +176,124 @@ describe('PersonPanel transit stations', () => {
     });
 });
 
+describe('PersonPanel translated values', () => {
+    // SurveyObjectBox is mocked, so the person header is rendered from the props it received.
+    const renderPersonSummary = () => {
+        const personBoxProps = mockSurveyObjectBox.mock.calls.find(([props]) => props.objectType === 'person')?.[0];
+        return render(<>{personBoxProps && 'summary' in personBoxProps ? personBoxProps.summary : null}</>)
+            .container;
+    };
+
+    test.each([
+        {
+            description: 'gender is shown when set',
+            personAttributes: { gender: 'male', sexAssignedAtBirth: 'female' },
+            expected: 'interviewStats.labels.genderAndSexValues.male'
+        },
+        {
+            description: 'sex assigned at birth is shown without a gender',
+            personAttributes: { sexAssignedAtBirth: 'female' },
+            expected: 'interviewStats.labels.genderAndSexValues.female'
+        },
+        {
+            description: 'unknown without gender and sex',
+            personAttributes: {},
+            expected: '?'
+        },
+        {
+            description: 'a person younger than the adult gender label age is a girl or a boy',
+            personAttributes: { gender: 'female', age: adultGenderLabelAge - 1 },
+            expected: 'interviewStats.labels.genderAndSexValues.female_child'
+        },
+        {
+            description: 'a person of the adult gender label age is a woman or a man',
+            personAttributes: { sexAssignedAtBirth: 'male', age: adultGenderLabelAge },
+            expected: 'interviewStats.labels.genderAndSexValues.male'
+        },
+        {
+            description: 'a newborn is a girl or a boy',
+            personAttributes: { sexAssignedAtBirth: 'male', age: 0 },
+            expected: 'interviewStats.labels.genderAndSexValues.male_child'
+        }
+    ])('header: $description', ({ personAttributes, expected }) => {
+        render(
+            <PersonPanel
+                person={{ ...person, ...personAttributes } as Person}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(renderPersonSummary().textContent).toContain(`${expected} •`);
+    });
+
+    test('gender and occupation are translated in the person details', () => {
+        render(
+            <PersonPanel
+                person={{ ...person, gender: 'female', age: adultGenderLabelAge - 1, occupation: 'fullTimeWorker' } as Person}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('interviewStats.labels.genderAndSexValues.female_child')).toBeInTheDocument();
+        expect(screen.getByText('interviewStats.labels.occupationValues.fullTimeWorker')).toBeInTheDocument();
+    });
+
+    test('no trip reasons are translated', () => {
+        render(
+            <PersonPanel
+                person={person}
+                journey={{ ...journey, noWorkTripReason: 'workAtHome', noSchoolTripReason: 'holidays' } as Journey}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('interviewStats.labels.noWorkTripReasonValues.workAtHome')).toBeInTheDocument();
+        expect(screen.getByText('interviewStats.labels.noSchoolTripReasonValues.holidays')).toBeInTheDocument();
+    });
+
+    test('segment mode is translated with the short mode label', () => {
+        renderPersonPanel();
+
+        expect(screen.getByText('segments:mode:short:walk')).toBeInTheDocument();
+    });
+
+    test.each([
+        { description: 'paid', paidForParking: { status: 'answered', value: true }, expected: 'survey:Yes' },
+        { description: 'not paid', paidForParking: { status: 'answered', value: false }, expected: 'survey:No' },
+        { description: 'refused', paidForParking: { status: 'refusal' }, expected: 'interviewStats.answerStatus.refusal' },
+        { description: 'not answered', paidForParking: undefined, expected: '?' }
+    ])('paid for parking: $description', ({ paidForParking, expected }) => {
+        const journeyWithCarDriver = {
+            ...journey,
+            trips: [
+                createTrip({
+                    startPlace: { endTime: 100 },
+                    endPlace: { startTime: 200 },
+                    segments: [{ _uuid: segmentUuid, mode: 'carDriver', paidForParking } as Partial<Segment>]
+                })
+            ]
+        } as unknown as Journey;
+
+        render(
+            <PersonPanel
+                person={person}
+                journey={journeyWithCarDriver}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        expect(document.body.textContent).toContain(`interviewStats.labels.segment.paidForParking: ${expected})`);
+    });
+});
+
 describe('PersonPanel car passenger driver', () => {
     const driverUuid = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const otherUuid = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
@@ -217,10 +343,10 @@ describe('PersonPanel car passenger driver', () => {
             shown: '?'
         },
         {
-            description: 'another driver type keeps its value',
+            description: 'another driver type shows its translated label',
             segment: { driverType: 'colleague' },
             personIndexByUuid: { [driverUuid]: 1 },
-            expected: 'interviewStats.labels.segment.driverType: colleague',
+            expected: 'interviewStats.labels.segment.driverType: interviewStats.labels.driverTypeValues.colleague',
             title: undefined,
             shown: undefined
         },
