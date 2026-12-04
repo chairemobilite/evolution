@@ -62,6 +62,7 @@ const interviewUuid = uuidV4();
 const householdUuid = uuidV4();
 const homeUuid = uuidV4();
 const personUuid = uuidV4();
+const otherPersonUuid = uuidV4();
 
 const rejectedStatus = createRejectedReviewDecisionStatus;
 const approvedStatus = createApprovedReviewDecisionStatus;
@@ -207,6 +208,58 @@ describe('InterviewStats person index', () => {
         expect(mockPersonPanel).toHaveBeenNthCalledWith(
             2,
             expect.objectContaining({ personIndex: 2, personIndexByUuid }),
+            undefined
+        );
+    });
+});
+
+describe('InterviewStats person random sequence number', () => {
+    test.each([
+        {
+            description: 'each person gets its position in the random order',
+            personsRandomSequence: [otherPersonUuid, personUuid],
+            expectedFirst: 2,
+            expectedSecond: 1
+        },
+        {
+            description: 'a person missing from the random order gets no number',
+            personsRandomSequence: [otherPersonUuid],
+            expectedFirst: undefined,
+            expectedSecond: 1
+        },
+        {
+            description: 'no random order gives no number',
+            personsRandomSequence: undefined,
+            expectedFirst: undefined,
+            expectedSecond: undefined
+        }
+    ])('$description', ({ personsRandomSequence, expectedFirst, expectedSecond }) => {
+        const props = {
+            ...baseProps,
+            surveyObjectsAndAudits: {
+                ...baseProps.surveyObjectsAndAudits,
+                interview: { uuid: interviewUuid, _uuid: interviewUuid, paradata: { personsRandomSequence } },
+                household: {
+                    _uuid: householdUuid,
+                    members: [
+                        { _uuid: personUuid, journeys: [] },
+                        { _uuid: otherPersonUuid, journeys: [] }
+                    ]
+                }
+            }
+        } as unknown as InterviewStatsProps;
+
+        render(<InterviewStats {...props} />);
+
+        expect(mockPersonPanel).toHaveBeenCalledTimes(2);
+        expect(mockPersonPanel).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({ personRandomSequenceNumber: expectedFirst }),
+            undefined
+        );
+        expect(mockPersonPanel).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({ personRandomSequenceNumber: expectedSecond }),
             undefined
         );
     });

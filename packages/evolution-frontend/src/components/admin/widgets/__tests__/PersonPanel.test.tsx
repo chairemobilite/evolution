@@ -287,6 +287,39 @@ describe('PersonPanel translated values', () => {
     });
 });
 
+describe('PersonPanel person random sequence number', () => {
+    // SurveyObjectBox is mocked, so the person header is rendered from the props it received.
+    const renderPersonSummary = (personRandomSequenceNumber?: number) => {
+        render(
+            <PersonPanel
+                person={person}
+                personId={personUuid}
+                personIndex={1}
+                personRandomSequenceNumber={personRandomSequenceNumber}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+        const personBoxProps = mockSurveyObjectBox.mock.calls.find(([props]) => props.objectType === 'person')?.[0];
+        return render(<>{personBoxProps && 'summary' in personBoxProps ? personBoxProps.summary : null}</>)
+            .container;
+    };
+
+    test('shows the position in the random order beside the person index', () => {
+        const summary = renderPersonSummary(4);
+
+        expect(summary.textContent).toMatch(/^1\. #4 /);
+        expect(screen.getByTitle('interviewStats.labels.personRandomSequence')).toHaveTextContent('#4');
+    });
+
+    test('shows no number when the person is not in the random order', () => {
+        const summary = renderPersonSummary(undefined);
+
+        expect(summary.textContent).not.toContain('#');
+        expect(screen.queryByTitle('interviewStats.labels.personRandomSequence')).toBeNull();
+    });
+});
+
 describe('PersonPanel car passenger driver', () => {
     const driverUuid = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
     const otherUuid = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
