@@ -9,6 +9,7 @@
 import React from 'react';
 
 import LoadingPage from 'chaire-lib-frontend/lib/components/pages/LoadingPage';
+// Surveys need to update the path to the hook to evolution-frontend/lib/components/hooks/useSectionTemplate
 import { SectionProps, useSectionTemplate } from '../../hooks/useSectionTemplate';
 
 export const SegmentsSection: React.FC<SectionProps> = (props: SectionProps) => {
