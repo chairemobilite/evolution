@@ -6,7 +6,7 @@
  */
 import _cloneDeep from 'lodash/cloneDeep';
 import _shuffle from 'lodash/shuffle';
-import {  SectionConfigWithDefaultsBlock, SurveySections, UserRuntimeInterviewAttributes, getAndValidateSurveySections } from '../../types';
+import {  InterviewResponse, SectionConfigWithDefaultsBlock, SurveySections, UserRuntimeInterviewAttributes, getAndValidateSurveySections } from '../../types';
 import { createNavigationService } from '../NavigationService';
 
 jest.mock('lodash/shuffle', () => ({
@@ -172,15 +172,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Navigate to last visited section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview });
@@ -198,17 +197,16 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 end: { _startedAt: 3 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'end', action: 'start' as const, ts: 3 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'end', action: 'start', ts: 3 },
                 ]
-            } as any;
+            };
 
             // Navigate to the requested section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection});
@@ -229,15 +227,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Navigate to a specific section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
@@ -260,15 +257,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Navigate to a specific section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
@@ -292,15 +288,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Navigate to requested section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
@@ -324,13 +319,12 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
+                    { section: 'home', action: 'start', ts: 1 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -359,13 +353,12 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
+                    { section: 'home', action: 'start', ts: 1 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -393,15 +386,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -429,15 +421,14 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -467,17 +458,16 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 end: { _startedAt: 4 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'end', action: 'start' as const, ts: 4 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'end', action: 'start', ts: 4 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -507,18 +497,17 @@ describe('Simple direct navigation, each section in nav bar', () => {
 
              // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 end: { _startedAt: 4 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'end', action: 'start' as const, ts: 4 },
-                    { section: 'home', action: 'start' as const, ts: 8 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'end', action: 'start', ts: 4 },
+                    { section: 'home', action: 'start', ts: 8 },
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -568,7 +557,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -596,21 +584,21 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true },
                     personId2: { _startedAt: 32, _isCompleted: true }
                 },
-                end: { startedAt: 50 },
+                end: { _startedAt: 50 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 32 },
-                    { section: 'end', action: 'start' as const, ts: 50 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 32 },
+                    { section: 'end', action: 'start', ts: 50 },
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Navigate to last visited section
@@ -628,7 +616,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -656,17 +643,17 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Navigate to last visited section
@@ -686,7 +673,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -714,17 +700,17 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId2';
             tbIsSectionEnabled.mockReturnValueOnce(false); // Simulate that the section is not visible
@@ -745,7 +731,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -773,20 +758,78 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId2';
             tbIsSectionVisible.mockReturnValueOnce(false); // Simulate that the section is not visible
+
+            // Navigate to requested section
+            const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
+            expect(nextSectionResult).toEqual({
+                targetSection: {
+                    sectionShortname: expectedSection,
+                    iterationContext: ['personId2']
+                }
+            });
+        });
+
+        test('should stay on requested section for activated object if requested section in a repeated block is enabled and visible', () => {
+            // Simulates refreshing the page while in a repeated section
+            const requestedSection = 'visitedPlaces';
+            const expectedSection = 'visitedPlaces';
+
+            // Prepare the interview with section navigation history and a household
+            const testInterview = _cloneDeep(interview);
+            testInterview.response._sections = {
+                home: { _startedAt: 1, _isCompleted: true },
+                householdMembers: { _startedAt: 2, _isCompleted: true },
+                personsTrips: {
+                    _startedAt: 6,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 6, _isCompleted: true },
+                    personId2: { _startedAt: 22, _isCompleted: true }
+                },
+                selectPerson: {
+                    _startedAt: 9,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 9, _isCompleted: true },
+                    personId2: { _startedAt: 24, _isCompleted: true }
+                },
+                visitedPlaces: {
+                    _startedAt: 12,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 12, _isCompleted: true },
+                    personId2: { _startedAt: 28 }
+                },
+                travelBehavior: {
+                    _startedAt: 20,
+                    _isCompleted: true,
+                    personId1: { _startedAt: 20, _isCompleted: true }
+                },
+                _actions: [
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
+                ]
+            };
+            Object.assign(testInterview.response, hhWithPersonsResponse);
+            testInterview.response._activePersonId = 'personId2';
 
             // Navigate to requested section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview, requestedSection });
@@ -804,7 +847,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -833,18 +875,18 @@ describe('With repeated sections per household members, skipping select in natur
                     personId2: { _startedAt: 30 }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Navigate to requested section
@@ -864,7 +906,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -892,17 +933,17 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId2';
 
@@ -924,10 +965,9 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household with only one person
             const testInterview = _cloneDeep(interview);
-            const testHhWithPersons = _cloneDeep(hhWithPersonsResponse) as any;
-            delete testHhWithPersons.household.persons.personId2;
-            delete testHhWithPersons.household.persons.personId3;
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
+            const testHhWithPersons = _cloneDeep({
+                household: { persons: { personId1: hhWithPersonsResponse.household.persons.personId1 } }
+            });
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -947,13 +987,13 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, testHhWithPersons);
 
             // Navigate to requested section
@@ -976,15 +1016,14 @@ describe('With repeated sections per household members, skipping select in natur
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1014,7 +1053,6 @@ describe('With repeated sections per household members, skipping select in natur
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1039,14 +1077,14 @@ describe('With repeated sections per household members, skipping select in natur
                     personId1: { _startedAt: 20, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1076,7 +1114,6 @@ describe('With repeated sections per household members, skipping select in natur
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1100,14 +1137,14 @@ describe('With repeated sections per household members, skipping select in natur
                     _isCompleted: true
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 20 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'householdMembers', action: 'start', ts: 20 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1137,7 +1174,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1166,18 +1202,18 @@ describe('With repeated sections per household members, skipping select in natur
                     personId2: { _startedAt: 30, _isCompleted: true }
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1207,7 +1243,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1237,19 +1272,19 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 },
-                    { section: 'end', action: 'start' as const, ts: 40 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 },
+                    { section: 'end', action: 'start', ts: 40 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1281,7 +1316,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1311,19 +1345,19 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 },
-                    { section: 'end', action: 'start' as const, ts: 40 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 },
+                    { section: 'end', action: 'start', ts: 40 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1354,7 +1388,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1384,19 +1417,19 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 },
-                    { section: 'end', action: 'start' as const, ts: 40 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 },
+                    { section: 'end', action: 'start', ts: 40 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1428,7 +1461,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1453,13 +1485,13 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId1';
 
@@ -1494,7 +1526,6 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -1519,13 +1550,13 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1567,9 +1598,10 @@ describe('With repeated sections per household members, skipping select in natur
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
             // Initialize sections, they will be filled as needed, prefill responses
-            testInterview.response._sections = {
+            const sectionsStatus: NonNullable<InterviewResponse['_sections']> = {
                 _actions: []
-            } as any;
+            };
+            testInterview.response._sections = sectionsStatus;
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             const initialNavigation = navigationService.initNavigationState({ interview: testInterview });
@@ -1582,20 +1614,17 @@ describe('With repeated sections per household members, skipping select in natur
 
             for (let i = 1; i < expectedSectionSequence.length; i++) {
                 // Add section completion data to the interview
-                (testInterview.response._sections as any)[currentSection.sectionShortname] = {
+                sectionsStatus[currentSection.sectionShortname] = {
                     _startedAt: i * 10,
                     _isCompleted: true,
+                    ...(currentSection.iterationContext
+                        ? { [currentSection.iterationContext[0]]: { _startedAt: i * 10, _isCompleted: true } }
+                        : {})
                 };
-                if (currentSection.iterationContext) { 
-                    (testInterview.response._sections as any)[currentSection.sectionShortname][currentSection.iterationContext[0]] = {
-                        _startedAt: i * 10,
-                        _isCompleted: true,
-                    };
-                }
-                (testInterview.response._sections as any)._actions.push({
+                sectionsStatus._actions.push({
                     section: currentSection.sectionShortname,
                     iterationContext: currentSection.iterationContext,
-                    action: 'start' as const,
+                    action: 'start',
                     ts: 6
                 });
 
@@ -1622,15 +1651,14 @@ describe('With repeated sections per household members, skipping select in natur
             
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1661,7 +1689,6 @@ describe('With repeated sections per household members, skipping select in natur
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._activePersonId = 'personId1';
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
@@ -1692,19 +1719,19 @@ describe('With repeated sections per household members, skipping select in natur
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 20 },
-                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 24 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 28 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 30 },
-                    { section: 'end', action: 'start' as const, ts: 40 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 20 },
+                    { section: 'personsTrips', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 24 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 28 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 30 },
+                    { section: 'end', action: 'start', ts: 40 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
 
             // Prepare the previous navigation state
@@ -1732,15 +1759,14 @@ describe('navigate function, further use cases', () => {
     describe('test iteration context order', () => {
         // Prepare the interview with section navigation history and a household
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2, _isCompleted: true },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
         Object.assign(testInterview.response, hhWithPersonsResponse);
 
         test('random', () => {
@@ -2006,7 +2032,6 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2031,13 +2056,13 @@ describe('navigate function, further use cases', () => {
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId1';
 
@@ -2073,7 +2098,6 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2092,12 +2116,12 @@ describe('navigate function, further use cases', () => {
                     _isCompleted: true,
                 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId1';
 
@@ -2146,7 +2170,6 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2176,17 +2199,17 @@ describe('navigate function, further use cases', () => {
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 15 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 20 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 24 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 15 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 20 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 24 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId2';
 
@@ -2219,7 +2242,6 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2249,17 +2271,17 @@ describe('navigate function, further use cases', () => {
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 15 },
-                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 20 },
-                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 24 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 15 },
+                    { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 20 },
+                    { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                    { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 24 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId2';
 
@@ -2289,7 +2311,6 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history and a household
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2315,14 +2336,14 @@ describe('navigate function, further use cases', () => {
                 },
                 end: { _startedAt: 40, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 15 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 },
+                    { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                    { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                    { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                    { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 15 }
                 ]
-            } as any;
+            };
             Object.assign(testInterview.response, hhWithPersonsResponse);
             testInterview.response._activePersonId = 'personId1';
 
@@ -2367,15 +2388,14 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 }
                 ]
-            } as any;
+            };
 
             // Navigate to last visited section
             const nextSectionResult = navigationService.initNavigationState({ interview: testInterview });
@@ -2401,14 +2421,13 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2 },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 }
+                    { section: 'home', action: 'start', ts: 1 }
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -2438,15 +2457,14 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 }
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -2476,15 +2494,14 @@ describe('navigate function, further use cases', () => {
 
             // Prepare the interview with section navigation history
             const testInterview = _cloneDeep(interview);
-            // FIXME The type of the _sections is not quite right, this should be valid but it is not
             testInterview.response._sections = {
                 home: { _startedAt: 1, _isCompleted: true },
                 householdMembers: { _startedAt: 2, _isCompleted: true },
                 _actions: [
-                    { section: 'home', action: 'start' as const, ts: 1 },
-                    { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                    { section: 'home', action: 'start', ts: 1 },
+                    { section: 'householdMembers', action: 'start', ts: 2 }
                 ]
-            } as any;
+            };
 
             // Prepare the previous navigation state
             const currentSectionData = {
@@ -2512,15 +2529,14 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('onSectionEntry throws an error', () => {
         // Prepare the interview with section navigation history
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2 },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
 
         // Set the `onSectionEntry` to throw an error
         const sectionConfig = _cloneDeep(simpleSectionsConfig);
@@ -2534,15 +2550,14 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('onSectionExit throws an error', () => {
         // Prepare the interview with section navigation history
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2 },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
 
         // Set the `onSectionExit` to throw an error
         const sectionConfig = _cloneDeep(simpleSectionsConfig);
@@ -2562,15 +2577,14 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('isSectionVisible throws an error', () => {
         // Prepare the interview with section navigation history
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2 },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
 
         // Set the `isSectionVisible` to throw an error
         const sectionConfig = _cloneDeep(simpleSectionsConfig);
@@ -2584,15 +2598,14 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('isSectionCompleted throws an error', () => {
         // Prepare the interview with section navigation history
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2 },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
 
         // Set the `isSectionCompleted` to throw an error
         const sectionConfig = _cloneDeep(simpleSectionsConfig);
@@ -2606,15 +2619,14 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('enableConditional throws an error', () => {
         // Prepare the interview with section navigation history
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2 },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 }
             ]
-        } as any;
+        };
 
         // Set the `enableConditional` to throw an error
         const sectionConfig = _cloneDeep(simpleSectionsConfig);
@@ -2628,7 +2640,6 @@ describe('Exceptions in sectionConfig\'s functions', () => {
     test('isIterationValid throws an error', () => {
         // Prepare the interview with section navigation history and a household
         const testInterview = _cloneDeep(interview);
-        // FIXME The type of the _sections is not quite right, this should be valid but it is not
         testInterview.response._sections = {
             home: { _startedAt: 1, _isCompleted: true },
             householdMembers: { _startedAt: 2, _isCompleted: true },
@@ -2658,17 +2669,17 @@ describe('Exceptions in sectionConfig\'s functions', () => {
             },
             end: { _startedAt: 40, _isCompleted: true },
             _actions: [
-                { section: 'home', action: 'start' as const, ts: 1 },
-                { section: 'householdMembers', action: 'start' as const, ts: 2 },
-                { section: 'personsTrips', iterationContext: ['personId1'], action: 'start' as const, ts: 6 },
-                { section: 'selectPerson', iterationContext: ['personId1'], action: 'start' as const, ts: 9 },
-                { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start' as const, ts: 12 },
-                { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start' as const, ts: 15 },
-                { section: 'selectPerson', iterationContext: ['personId2'], action: 'start' as const, ts: 20 },
-                { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start' as const, ts: 22 },
-                { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start' as const, ts: 24 }
+                { section: 'home', action: 'start', ts: 1 },
+                { section: 'householdMembers', action: 'start', ts: 2 },
+                { section: 'personsTrips', iterationContext: ['personId1'], action: 'start', ts: 6 },
+                { section: 'selectPerson', iterationContext: ['personId1'], action: 'start', ts: 9 },
+                { section: 'visitedPlaces', iterationContext: ['personId1'], action: 'start', ts: 12 },
+                { section: 'travelBehavior', iterationContext: ['personId1'], action: 'start', ts: 15 },
+                { section: 'selectPerson', iterationContext: ['personId2'], action: 'start', ts: 20 },
+                { section: 'visitedPlaces', iterationContext: ['personId2'], action: 'start', ts: 22 },
+                { section: 'travelBehavior', iterationContext: ['personId2'], action: 'start', ts: 24 }
             ]
-        } as any;
+        };
         Object.assign(testInterview.response, hhWithPersonsResponse);
         testInterview.response._activePersonId = 'personId2';
 
