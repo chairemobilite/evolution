@@ -17,6 +17,7 @@ import { setInterviewState } from '../../../actions/Survey';
 import InterviewListComponent from '../validations/InterviewListComponent';
 import { RootState } from '../../../store/configureStore';
 import { SurveyAction } from '../../../store/survey';
+import { getInterviewPageTurn, type InterviewPageTurn } from '../../../services/admin/interviewListNavigation';
 
 const ReviewPage = () => {
     const { t } = useTranslation();
@@ -25,10 +26,19 @@ const ReviewPage = () => {
     const [showInterviewList, setShowInterviewList] = useState(true);
     const [prevInterviewUuid, setPrevInterviewUuid] = useState<string | undefined>(undefined);
     const [nextInterviewUuid, setNextInterviewUuid] = useState<string | undefined>(undefined);
+    // A new object for each request, so that asking twice in the same direction turns twice
+    const [pageTurnRequest, setPageTurnRequest] = useState<{ direction: InterviewPageTurn } | undefined>(undefined);
 
     const handleInterviewSummaryChange = useCallback(
-        (interviewUuid: string | null, prevUuid?: string, nextUuid?: string) => {
-            if (interviewUuid) {
+        // interviewUuidOrPageTurn: uuid of the interview to open, or the page turn standing for a previous
+        // or next neighbour on the adjacent page of the list. null when the interview is closed.
+        (interviewUuidOrPageTurn: string | null, prevUuid?: string, nextUuid?: string) => {
+            const pageTurn = interviewUuidOrPageTurn ? getInterviewPageTurn(interviewUuidOrPageTurn) : undefined;
+            if (pageTurn) {
+                // The neighbour is on the adjacent page: the list turns its page and opens it
+                setPageTurnRequest({ direction: pageTurn });
+            } else if (interviewUuidOrPageTurn) {
+                const interviewUuid = interviewUuidOrPageTurn;
                 // If prev/next UUIDs are provided (called from list), use them directly
                 if (prevUuid !== undefined || nextUuid !== undefined) {
                     setPrevInterviewUuid(prevUuid || undefined);
@@ -53,6 +63,8 @@ const ReviewPage = () => {
             } else {
                 // Close button clicked - clear the interview and show the list
                 setShowInterviewList(true);
+                // The interview of a page turn still loading must not open once closed
+                setPageTurnRequest(undefined);
                 setPrevInterviewUuid(undefined);
                 setNextInterviewUuid(undefined);
                 // Clear the current interview from Redux state
@@ -95,6 +107,7 @@ const ReviewPage = () => {
                     interviewListChange={handleInterviewListChange}
                     showInterviewList={showInterviewList}
                     validationInterview={interview}
+                    pageTurnRequest={pageTurnRequest}
                 />
             </div>
         </div>
