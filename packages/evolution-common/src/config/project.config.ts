@@ -35,6 +35,11 @@ export type EvolutionAgesConfiguration = {
      */
     householdMinimumAge: number;
     /**
+     * Age from which the gender of a person is shown as woman or man instead
+     * of girl or boy in the admin interface (inclusive). Defaults to 16.
+     */
+    adultGenderLabelAge: number;
+    /**
      * Age from which a person triggers a reviewer warning audit (inclusive).
      * Applies up to {@link maxPersonAge}. When undefined, no warning audit is raised.
      */
@@ -295,6 +300,7 @@ const defaultAgesConfig: EvolutionAgesConfiguration = {
     schoolMandatoryAge: 15,
     maxPersonAge: 125,
     householdMinimumAge: 16,
+    adultGenderLabelAge: 16,
     addAuditWarningVeryOldAge: undefined
 };
 
