@@ -32,6 +32,9 @@ def _section_conditional_ts_expression(name: str) -> str:
 # holding `<section>.title` for each section that has a title.
 SECTION_TITLES_NAMESPACE = "sectionConfigs"
 
+# Path of the skeleton template component file, to copy to the survey
+_RELATIVE_PATH_TO_SKELETON_TEMPLATE = "../../../evolution-frontend/src/components/survey/sectionTemplates/SkeletonTemplate.tsx"
+
 
 def _section_has_titles(section_definition, languages: tuple[str, ...]) -> bool:
     """
@@ -197,7 +200,8 @@ def generate_section_configs(
                         # Define the source path for the template file
                         source_template_file = os.path.abspath(
                             os.path.join(
-                                os.path.dirname(__file__), "../skeleton/template.tsx"
+                                os.path.dirname(__file__),
+                                _RELATIVE_PATH_TO_SKELETON_TEMPLATE,
                             )
                         )
                         if not os.path.exists(source_template_file):
