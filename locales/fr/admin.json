@@ -167,6 +167,7 @@
             "noTrips": "Personne non mobile",
             "dontKnowTrips": "Ne sait pas si la personne est mobile",
             "persons": "Personnes",
+            "personRandomSequence": "Position de la personne dans l'ordre aléatoire des carnets de déplacements",
             "segment": {
                 "vehicleOccupancy": "Occupants",
                 "paidForParking": "Stationnement payant?",
