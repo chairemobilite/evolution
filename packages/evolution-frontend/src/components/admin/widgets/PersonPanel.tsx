@@ -106,6 +106,11 @@ export interface PersonPanelProps {
     journey?: Journey;
     personId: string;
     personIndex?: number;
+    /**
+     * 1-based position of the person in the random order of the trip diaries, which is also the
+     * order of the person selector. Undefined when the person is not in that order.
+     */
+    personRandomSequenceNumber?: number;
     /** Person index shown on each person panel, keyed by person id. */
     personIndexByUuid?: { [personUuid: string]: number };
     audits?: AuditForObject[];
@@ -124,6 +129,7 @@ export const PersonPanel = ({
     journey,
     personId,
     personIndex,
+    personRandomSequenceNumber,
     personIndexByUuid,
     audits,
     auditsByObject,
@@ -360,6 +366,13 @@ export const PersonPanel = ({
             summary={
                 <summary>
                     {personIndex || 1}.{' '}
+                    {personRandomSequenceNumber !== undefined && (
+                        <>
+                            <span title={t('interviewStats.labels.personRandomSequence')}>
+                                #{personRandomSequenceNumber}
+                            </span>{' '}
+                        </>
+                    )}
                     <span
                         style={{
                             display: 'inline-block',

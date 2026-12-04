@@ -95,6 +95,8 @@ const InterviewStats = (props: InterviewStatsProps) => {
     personIds.forEach((personId, index) => {
         personIndexByUuid[personId] = index + 1;
     });
+    // Order in which the respondent filled the trip diaries, which is also the order of the person selector.
+    const personsRandomSequence = interview.paradata?.personsRandomSequence ?? [];
 
     // Check if there are any audits in the interview
     const hasAudits = Boolean(
@@ -170,6 +172,8 @@ const InterviewStats = (props: InterviewStatsProps) => {
                         journey = unserializedPerson.journeys[0];
                     }
 
+                    const randomSequenceIndex = personsRandomSequence.indexOf(personId);
+
                     return (
                         <PersonPanel
                             key={personId}
@@ -177,6 +181,7 @@ const InterviewStats = (props: InterviewStatsProps) => {
                             journey={journey}
                             personId={personId}
                             personIndex={personIndexByUuid[personId]}
+                            personRandomSequenceNumber={randomSequenceIndex >= 0 ? randomSequenceIndex + 1 : undefined}
                             personIndexByUuid={personIndexByUuid}
                             audits={surveyObjects?.auditsByObject?.persons?.[personId]}
                             auditsByObject={surveyObjects?.auditsByObject}

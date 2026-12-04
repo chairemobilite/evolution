@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Admin: the interview summary shows the bird distance and the bird speed of each trip beside its duration (fixes [#2173](https://github.com/chairemobilite/evolution/issues/2173))
+- Admin: the interview summary shows the position of each person in the random order of the trip diaries beside the person number (fixes [#2172](https://github.com/chairemobilite/evolution/issues/2172))
 - Export: CSV files of the survey objects, created from the corrected responses ([#2182](https://github.com/chairemobilite/evolution/pull/2182))
 - Export: review status of each object in the survey objects export, and whether it contains a rejected object ([#2202](https://github.com/chairemobilite/evolution/issues/2202))
 - Generator: the survey definition can be edited as a folder of CSV files instead of the Excel file (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
