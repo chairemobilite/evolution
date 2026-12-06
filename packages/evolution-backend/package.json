@@ -31,7 +31,7 @@
         "chaire-lib-backend": "workspace:^",
         "chaire-lib-common": "workspace:^",
         "connect-session-knex": "^4.0.2",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "evolution-common": "workspace:^",
         "express": "^5.2.1",
         "express-session": "^1.18.2",
