@@ -36,7 +36,7 @@
         "chaire-lib-frontend": "workspace:^",
         "d3": "^7.9.0",
         "date-fns": "^4.1.0",
-        "dompurify": "^3.4.17",
+        "dompurify": "^3.5.0",
         "evolution-common": "workspace:^",
         "geojson": "^0.5.0",
         "geojson-validation": "^1.0.2",
