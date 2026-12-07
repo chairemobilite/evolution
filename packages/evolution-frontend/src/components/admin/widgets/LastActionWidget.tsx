@@ -25,12 +25,10 @@ export const LastActionWidget = ({ lastAction }: LastActionWidgetProps) => {
     // Stored value stays `copy`; the admin label names the usual-place clone.
     const displayAction = lastAction === 'copy' ? 'clonedFromUsualPlace' : lastAction;
 
+    // The values, like "Map click", speak for themselves: the label of the field is only on hover
     return (
-        <span className="_widget">
-            {t('interviewStats.labels.lastAction')}:{' '}
-            <span className="_strong">
-                {t(`interviewStats.labels.lastActionValues.${displayAction}`, displayAction)}
-            </span>
+        <span className="_widget" title={t('interviewStats.labels.lastAction')}>
+            {t(`interviewStats.labels.lastActionValues.${displayAction}`, displayAction)}
         </span>
     );
 };
