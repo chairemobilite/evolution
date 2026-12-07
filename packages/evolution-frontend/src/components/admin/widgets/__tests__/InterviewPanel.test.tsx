@@ -6,6 +6,7 @@
  */
 import React from 'react';
 import { render } from '@testing-library/react';
+import type { AuditForObject } from 'evolution-common/lib/services/audits/types';
 import type { ReviewDecisionEffectiveStatus } from 'evolution-common/lib/services/reviews/types';
 import { InterviewPanel } from '../InterviewPanel';
 
@@ -16,6 +17,13 @@ jest.mock('react-i18next', () => ({
 jest.mock('evolution-common/lib/config/project.config', () => ({
     __esModule: true,
     default: { timezone: 'America/Montreal' }
+}));
+
+jest.mock('../../AuditDisplay', () => ({
+    __esModule: true,
+    default: ({ audits }: { audits?: AuditForObject[] }) => (
+        <div data-testid="audit-display">{audits?.map((audit) => audit.message).join(' ')}</div>
+    )
 }));
 
 const mockedUseReviewDecisionStatusByObject = jest.fn();
@@ -160,4 +168,40 @@ describe('InterviewPanel travel date', () => {
 
         expect(container.textContent).not.toContain(label);
     });
+});
+
+test.each([
+    { description: 'the respondent comments', respondentComments: 'I forgot a trip', expectedText: 'I forgot a trip' },
+    {
+        description: 'the no comments label without comments',
+        respondentComments: undefined,
+        expectedText: 'interviewStats.labels.noComments'
+    },
+    {
+        description: 'the no comments label with empty comments',
+        respondentComments: '',
+        expectedText: 'interviewStats.labels.noComments'
+    }
+])('the panel shows $description', ({ respondentComments, expectedText }) => {
+    mockedUseReviewDecisionStatusByObject.mockReturnValue(undefined);
+
+    const { getByText } = render(<InterviewPanel interview={{ ...interview, respondentComments }} />);
+
+    expect(getByText(expectedText)).toBeTruthy();
+});
+
+test('the panel shows the respondent comments before the audits', () => {
+    mockedUseReviewDecisionStatusByObject.mockReturnValue(undefined);
+    const audits = [
+        { objectType: 'interview', objectUuid: interviewUuid, errorCode: 'I_M_Audit', message: 'Audit message' }
+    ] as AuditForObject[];
+
+    const { getByText, getByTestId } = render(
+        <InterviewPanel interview={{ ...interview, respondentComments: 'I forgot a trip' }} audits={audits} />
+    );
+
+    expect(
+        getByText('I forgot a trip').compareDocumentPosition(getByTestId('audit-display')) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 });
