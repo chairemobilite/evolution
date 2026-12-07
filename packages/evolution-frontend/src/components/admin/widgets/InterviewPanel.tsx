@@ -73,7 +73,7 @@ export const InterviewPanel = ({ interview, audits, showAuditErrorCode }: Interv
         <div className="admin__interview-stats" key="interview">
             {/* Plain disclosure rather than a SurveyObjectBox: the interview is the parent of
                 every other survey object, so framing it adds noise, and its review controls
-                live in the top menu next to the completion buttons. Only the status class is
+                live in the top menu. Only the status class is
                 borrowed, which tints the panel the way the boxes below it are tinted. */}
             <details open className={statusClassName || undefined}>
                 <summary>

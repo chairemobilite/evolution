@@ -14,6 +14,7 @@ import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons/faTrian
 import { faRotate } from '@fortawesome/free-solid-svg-icons/faRotate';
 import { useObjectReview } from '../../../services/admin/useObjectReview';
 import { getReviewDecisionButtonsState } from '../../../services/admin/reviewDecisionButtonsState';
+import TopMenuSeparator from './TopMenuSeparator';
 
 export type InterviewReviewLinksProps = {
     /** Uuid of the reviewed interview. */
@@ -23,7 +24,7 @@ export type InterviewReviewLinksProps = {
 /**
  * Approve/reject links for the interview itself, in the style of the other links of the
  * interview top menu. The interview is the parent of every other survey object, so its
- * decisions belong next to the completion links rather than in a survey object box.
+ * decisions belong in the top menu rather than in a survey object box.
  * @param props.interviewUuid - Uuid of the reviewed interview
  * @returns Review links, or null when interviews are not reviewable in this survey
  */
@@ -101,7 +102,7 @@ const InterviewReviewLinks: React.FC<InterviewReviewLinksProps> = ({ interviewUu
                 onClear: state.canClearDecision ? review.clearReview : undefined
             })}
             <React.Fragment>
-                {' '}
+                <TopMenuSeparator />
                 {renderToggleLink({
                     labelKey: 'interviewMember.approveObject',
                     icon: faCheck,
@@ -113,7 +114,7 @@ const InterviewReviewLinks: React.FC<InterviewReviewLinksProps> = ({ interviewUu
             </React.Fragment>
             {review.canForceApprove && state.showForceApprove && (
                 <React.Fragment>
-                    {' '}
+                    <TopMenuSeparator />
                     {renderToggleLink({
                         labelKey: 'interviewMember.forceApproveObject',
                         icon: faCheckDouble,
@@ -126,7 +127,7 @@ const InterviewReviewLinks: React.FC<InterviewReviewLinksProps> = ({ interviewUu
             )}
             {state.showRequestReReview && (
                 <React.Fragment>
-                    {' '}
+                    <TopMenuSeparator />
                     {renderToggleLink({
                         labelKey: 'interviewMember.requestReReview',
                         icon: faRotate,
