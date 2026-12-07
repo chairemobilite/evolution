@@ -61,8 +61,8 @@
 
     // Shifted to the right of its siblings, like a trip between two visited places
     &--indented {
-        width: calc(100% - 1.5rem);
-        margin-left: 1.5rem;
+        width: calc(100% - 1rem);
+        margin-left: 1rem;
     }
 
     &._selectable [role='button']:focus-visible {
@@ -137,10 +137,22 @@
         display: block;
         width: 100%;
 
+        // One compact line per segment, under the line of its trip
+        > .admin__survey-object-box {
+            margin: 0.15rem 0;
+            padding: 0.1rem 0.5rem 0.1rem 0.25rem;
+        }
+
         &._active {
             color: blue !important;
             font-weight: 700;
         }
+    }
+
+    &__segment-icon {
+        height: 1.2rem;
+        margin-right: 0.3rem;
+        vertical-align: middle;
     }
 
     &__review-controls {
@@ -1055,4 +1067,37 @@ header {
 [data-sonner-toaster] .admin-sonner-toast--error [data-title],
 [data-sonner-toaster] .admin-sonner-toast--info [data-title] {
     font-weight: 700;
+}
+
+// One visited place or trip of a journey in the interview summary: label, times, icons, then the text,
+// in columns that line up from one item to the next
+.admin__journey-item {
+    display: grid;
+    grid-template-columns: 2.6rem 3.2rem 1.8rem minmax(0, 1fr);
+    column-gap: 0.4rem;
+    align-items: start;
+
+    // A trip is already indented under its place: its line has no empty times column
+    &--without-times {
+        grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
+    &__times,
+    &__text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__icons img {
+        height: 1.5rem;
+        margin-right: 0.2rem;
+    }
+
+    &__color {
+        display: inline-block;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        vertical-align: middle;
+    }
 }

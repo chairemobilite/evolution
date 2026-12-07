@@ -5,7 +5,6 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 
-import React from 'react';
 import { VisitedPlace } from 'evolution-common/lib/services/baseObjects/VisitedPlace';
 import { secondsSinceMidnightToTimeStr } from 'chaire-lib-common/lib/utils/DateTimeUtils';
 import i18n from '../../config/i18n.config';
@@ -23,40 +22,11 @@ export class VisitedPlaceDecorator {
     }
 
     /**
-     * Get the visited place description
-     * @param withTimes Whether to add the times to the description
-     * @param allowHtml Whether the description can contain HTML characters
-     * @returns Formatted description string or JSX element
+     * Get the translated label of the activity of the visited place
+     * @returns The activity label
      */
-    getDescription(withTimes: boolean = false): string | React.ReactElement {
-        let times = '';
-        if (withTimes) {
-            const startTime =
-                this.visitedPlace.startTime !== undefined
-                    ? ' ' + secondsSinceMidnightToTimeStr(this.visitedPlace.startTime)
-                    : '';
-            const endTime =
-                this.visitedPlace.endTime !== undefined
-                    ? ' -> ' + secondsSinceMidnightToTimeStr(this.visitedPlace.endTime)
-                    : '';
-            times = startTime + endTime;
-        }
-
-        const activityLabel = i18n.t(`survey:visitedPlace:activities:${this.visitedPlace.activity}`);
-
-        if (this.visitedPlace.name) {
-            // Return JSX element when HTML is requested and name exists
-            return (
-                <span>
-                    {activityLabel} • <em>{this.visitedPlace.name}</em>
-                    {times}
-                </span>
-            );
-        } else {
-            // Return plain string
-            const nameLabel = this.visitedPlace.name ? ` • ${this.visitedPlace.name}` : '';
-            return `${activityLabel}${nameLabel}${times}`;
-        }
+    getActivityLabel(): string {
+        return i18n.t(`survey:visitedPlace:activities:${this.visitedPlace.activity}`);
     }
 
     /**

@@ -180,6 +180,10 @@
             },
             "unitNumber": "#Unit",
             "yearsOld": "years old",
+            "visitedPlaceShortLabel": "VP{{number}}",
+            "tripShortLabel": "T{{number}}",
+            "hourAbbr": "h",
+            "minuteAbbr": "min",
             "lastAction": "Last action",
             "lastActionValues": {
                 "preGeocoded": "Pre-filled",
