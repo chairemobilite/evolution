@@ -76,7 +76,13 @@ mode:
         bicycleElectric: E-Bike
         kickScooterElectric: E-Kick Scooter
         bicyclePassenger: Passenger on bike
+        bicycleBikesharing: Bike sharing
+        bicycleBikesharingElectric: Electric bike sharing
         carDriver: Car driver
+        carDriverCarsharing: Carsharing
+        privateBoat: Private boat
+        snowmobile: Snowmobile
+        allTerrainVehicle: All-terrain vehicle
         carPassenger: Car passenger
         transitBus: Transit bus
         transitBRT: Bus rapid transit
