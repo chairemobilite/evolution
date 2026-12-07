@@ -530,8 +530,7 @@ describe('PersonPanel visited place lastAction', () => {
             />
         );
 
-        expect(screen.getByText(/interviewStats.labels.lastAction/)).toBeInTheDocument();
-        expect(screen.getByText(lastAction)).toBeInTheDocument();
+        expect(screen.getByTitle('interviewStats.labels.lastAction')).toHaveTextContent(lastAction);
     });
 
     test('does not show lastAction when it is missing', () => {
@@ -550,7 +549,7 @@ describe('PersonPanel visited place lastAction', () => {
             />
         );
 
-        expect(screen.queryByText(/interviewStats.labels.lastAction/)).not.toBeInTheDocument();
+        expect(screen.queryByTitle('interviewStats.labels.lastAction')).not.toBeInTheDocument();
     });
 });
 
