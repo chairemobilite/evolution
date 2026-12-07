@@ -108,5 +108,39 @@ describe('i18n.config custom locales override', () => {
     });
 });
 
+
+describe('i18n.config initial language', () => {
+    beforeEach(() => {
+        // The language detector caches the language of the previous tests
+        window.localStorage.clear();
+        document.cookie = 'i18next=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test.each([
+        { description: 'fr', defaultLocale: 'fr' },
+        { description: 'en', defaultLocale: 'en' }
+    ])('sets the moment locale and the document language to the initial language: $description', ({ defaultLocale }) => {
+        global.__CONFIG__ = { languages: ['en', 'fr'], defaultLocale, detectLanguage: false, detectLanguageFromUrl: false };
+        jest.resetModules();
+        jest.doMock('../../../../../locales/', () => baseResources, { virtual: true });
+
+        const setAttributeSpy = jest.spyOn(document.documentElement, 'setAttribute');
+
+        // The moment instance must be the one the i18n config imports, from the same module registry
+        let moment: any;
+        jest.isolateModules(() => {
+            require('../i18n.config');
+            moment = require('moment');
+        });
+
+        expect(moment.locale()).toEqual(defaultLocale);
+        expect(setAttributeSpy).toHaveBeenCalledWith('lang', defaultLocale);
+    });
+});
+
 export {};
 
