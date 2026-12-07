@@ -59,6 +59,12 @@
         cursor: pointer;
     }
 
+    // Shifted to the right of its siblings, like a trip between two visited places
+    &--indented {
+        width: calc(100% - 1.5rem);
+        margin-left: 1.5rem;
+    }
+
     &._selectable [role='button']:focus-visible {
         outline: none;
         border-radius: 0.25rem;
