@@ -1050,3 +1050,12 @@ header {
 [data-sonner-toaster] .admin-sonner-toast--info [data-title] {
     font-weight: 700;
 }
+
+// Vertical line between the links of the interview summary top menu
+.admin__menu-separator {
+    display: inline-block;
+    height: 1em;
+    margin: 0 0.6rem;
+    vertical-align: middle;
+    border-left: 1px solid rgba(0, 0, 0, 0.35);
+}
