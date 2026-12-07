@@ -195,12 +195,6 @@ const InterviewStats = (props: InterviewStatsProps) => {
                     );
                 })}
             </div>
-            <div className="admin__interview-stats" key="comments">
-                <h4>{t('respondentComments')}</h4>
-                <p className="_scrollable _oblique _small">
-                    {interview.respondentComments || t('interviewStats.labels.noComments')}
-                </p>
-            </div>
             {surveyObjects?.audits && surveyObjects.audits.length > 0 && (
                 <div className="admin__interview-stats" key="all-audits">
                     <details open={false}>
