@@ -210,7 +210,7 @@ export const PersonPanel = ({
     }
 
     // Handle trips
-    const tripsStats: JSX.Element[] = [];
+    const tripsStats: { startPlaceUuid?: string; element: JSX.Element }[] = [];
     const tripsArray: Trip[] = journey?.trips || [];
 
     for (let i = 0, count = tripsArray.length; i < count; i++) {
@@ -293,7 +293,7 @@ export const PersonPanel = ({
                     key={tripId}
                     objectType="trip"
                     objectUuid={tripId}
-                    extraClassNames="_selectable"
+                    extraClassNames="_selectable admin__survey-object-box--indented"
                     inheritedStatus={journeySubtreeInheritedStatus}
                     nested
                     onClick={() => selectTrip(tripId)}
@@ -332,17 +332,29 @@ export const PersonPanel = ({
                     </div>
                 </SurveyObjectBox>
             );
-            tripsStats.push(tripStats);
+            tripsStats.push({ startPlaceUuid: trip.startPlace._uuid, element: tripStats });
         }
     }
 
+    // Each trip follows the visited place it starts from, so the journey reads in order. A trip
+    // whose start place is not one of the visited places of the journey is shown after them.
+    const visitedPlaceUuids = new Set(visitedPlacesArray.map((visitedPlace) => visitedPlace._uuid));
+    const tripsStartingAt = (visitedPlaceUuid: string | undefined) =>
+        tripsStats.filter((tripStats) => tripStats.startPlaceUuid === visitedPlaceUuid).map(({ element }) => element);
+    const journeyItemsStats = [
+        ...visitedPlacesArray.flatMap((visitedPlace, index) => [
+            visitedPlacesStats[index],
+            ...tripsStartingAt(visitedPlace._uuid)
+        ]),
+        ...tripsStats
+            .filter(({ startPlaceUuid }) => !visitedPlaceUuids.has(startPlaceUuid))
+            .map(({ element }) => element)
+    ];
     const journeySubtreeContent =
-        visitedPlacesStats.length > 0 || tripsStats.length > 0 ? (
+        journeyItemsStats.length > 0 ? (
             <>
-                {visitedPlacesStats.length > 0 && <br />}
-                {visitedPlacesStats}
-                {tripsStats.length > 0 && <br />}
-                {tripsStats}
+                <br />
+                {journeyItemsStats}
             </>
         ) : null;
     const journeyAudits = journeyUuid ? auditsByObject?.journeys?.[journeyUuid] : undefined;

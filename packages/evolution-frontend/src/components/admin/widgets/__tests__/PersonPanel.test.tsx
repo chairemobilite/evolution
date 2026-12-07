@@ -479,6 +479,56 @@ describe('PersonPanel journey box', () => {
     });
 });
 
+describe('PersonPanel journey order', () => {
+    test('shows each trip after the visited place it starts from, then trips from an unknown place', () => {
+        const visitedPlaces = ['place-1', 'place-2', 'place-3'].map((_uuid) => ({ _uuid }) as VisitedPlace);
+        const tripBetween = (tripId: string, startPlace: VisitedPlace, endPlace: VisitedPlace) => {
+            const trip = new Trip({ _uuid: tripId }, new SurveyObjectsRegistry());
+            trip.startPlace = startPlace;
+            trip.endPlace = endPlace;
+            return trip;
+        };
+        const unknownPlace = { _uuid: 'unknown-place' } as VisitedPlace;
+        const firstTripUuid = '11111111-1111-4111-8111-111111111111';
+        const secondTripUuid = '22222222-2222-4222-8222-222222222222';
+        const tripFromUnknownPlaceUuid = '33333333-3333-4333-8333-333333333333';
+
+        render(
+            <PersonPanel
+                person={person}
+                journey={
+                    {
+                        _uuid: journeyUuid,
+                        visitedPlaces,
+                        // Not in the order of the places, to check that they are placed by their start place
+                        trips: [
+                            tripBetween(secondTripUuid, visitedPlaces[1], visitedPlaces[2]),
+                            tripBetween(tripFromUnknownPlaceUuid, unknownPlace, visitedPlaces[0]),
+                            tripBetween(firstTripUuid, visitedPlaces[0], visitedPlaces[1])
+                        ]
+                    } as unknown as Journey
+                }
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        const renderedJourneyItems = mockSurveyObjectBox.mock.calls
+            .map(([props]) => props)
+            .filter((props) => props.objectType === 'visitedPlace' || props.objectType === 'trip')
+            .map((props) => props.objectUuid);
+        expect(renderedJourneyItems).toEqual([
+            'place-1',
+            firstTripUuid,
+            'place-2',
+            secondTripUuid,
+            'place-3',
+            tripFromUnknownPlaceUuid
+        ]);
+    });
+});
+
 describe('PersonPanel object audits', () => {
     const journeyWithPlace = {
         _uuid: journeyUuid,
