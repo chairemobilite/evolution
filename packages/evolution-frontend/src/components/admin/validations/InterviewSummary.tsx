@@ -73,7 +73,6 @@ const InterviewSummary = (props: InterviewSummaryProps) => {
                         handleInterviewSummaryChange={props.handleInterviewSummaryChange}
                         updateValuesByPath={updateValuesByPath}
                         interviewIsQuestionable={interview.is_questionable || false}
-                        interviewIsComplete={interview.is_completed}
                         interviewUuid={interview.uuid}
                         prevInterviewUuid={props.prevInterviewUuid}
                         nextInterviewUuid={props.nextInterviewUuid}

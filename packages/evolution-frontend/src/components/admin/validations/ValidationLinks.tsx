@@ -8,21 +8,18 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faWindowClose } from '@fortawesome/free-solid-svg-icons/faWindowClose';
-import { faCheck } from '@fortawesome/free-solid-svg-icons/faCheck';
 import { faPencilAlt } from '@fortawesome/free-solid-svg-icons/faPencilAlt';
-import { faUndoAlt } from '@fortawesome/free-solid-svg-icons/faUndoAlt';
-import { faBan } from '@fortawesome/free-solid-svg-icons/faBan';
-import { faQuestionCircle } from '@fortawesome/free-solid-svg-icons/faQuestionCircle';
 import { faHandPaper } from '@fortawesome/free-solid-svg-icons/faHandPaper';
-import { faClipboardList } from '@fortawesome/free-solid-svg-icons/faClipboardList';
 import { faChevronCircleRight } from '@fortawesome/free-solid-svg-icons/faChevronCircleRight';
 import { faChevronCircleLeft } from '@fortawesome/free-solid-svg-icons/faChevronCircleLeft';
-import { faBolt } from '@fortawesome/free-solid-svg-icons/faBolt';
-import { faListCheck } from '@fortawesome/free-solid-svg-icons/faListCheck';
+import { faClipboardList } from '@fortawesome/free-solid-svg-icons/faClipboardList';
+import { faArrowsRotate } from '@fortawesome/free-solid-svg-icons/faArrowsRotate';
+import { faBackwardFast } from '@fortawesome/free-solid-svg-icons/faBackwardFast';
 
 import ConfirmModal from 'chaire-lib-frontend/lib/components/modal/ConfirmModal';
 import { UserRuntimeInterviewAttributes } from 'evolution-common/lib/services/questionnaire/types';
 import InterviewReviewLinks from './InterviewReviewLinks';
+import TopMenuSeparator from './TopMenuSeparator';
 
 type ValidationLinksProps = {
     handleInterviewSummaryChange: (uuid: string | null) => void;
@@ -34,7 +31,6 @@ type ValidationLinksProps = {
     refreshInterview: () => void;
     refreshInterviewWithExtended: () => void;
     resetInterview: () => void;
-    interviewIsComplete: boolean;
     interview: UserRuntimeInterviewAttributes;
 };
 
@@ -48,7 +44,6 @@ const ValidationLinks: React.FunctionComponent<ValidationLinksProps> = ({
     refreshInterview,
     refreshInterviewWithExtended,
     resetInterview,
-    interviewIsComplete,
     interview
 }: ValidationLinksProps) => {
     const { t } = useTranslation('admin');
@@ -87,6 +82,7 @@ const ValidationLinks: React.FunctionComponent<ValidationLinksProps> = ({
 
     return (
         <p className="center _large">
+            <TopMenuSeparator />
             <a
                 href="#"
                 onClick={(e) => {
@@ -97,77 +93,37 @@ const ValidationLinks: React.FunctionComponent<ValidationLinksProps> = ({
             >
                 <FontAwesomeIcon icon={faWindowClose} />
             </a>
-            <React.Fragment>
-                {' '}
-                &nbsp;&nbsp;
+            {prevInterviewUuid && <TopMenuSeparator />}
+            {prevInterviewUuid && (
                 <a
                     href="#"
-                    className={`_together ${interviewIsQuestionable ? '_red _active-background' : '_green'}`}
-                    title={t(interviewIsQuestionable ? 'admin:UnsetQuestionable' : 'admin:SetQuestionable')}
                     onClick={(e) => {
                         e.preventDefault();
-                        updateValuesByPath({ is_questionable: !interviewIsQuestionable });
+                        handleInterviewSummaryChange(prevInterviewUuid);
                     }}
+                    title={t('admin:prevInterview')}
                 >
-                    <span className="_small">
-                        <FontAwesomeIcon icon={faQuestionCircle} />
-                        <FontAwesomeIcon icon={faHandPaper} />
-                    </span>
+                    <FontAwesomeIcon icon={faChevronCircleLeft} />
                 </a>
-            </React.Fragment>
-            {
-                <React.Fragment>
-                    {' '}
-                    &nbsp;&nbsp;
-                    <a
-                        href="#"
-                        className={`_together _red${interviewIsComplete === false ? ' _active-background' : ''}`}
-                        title={
-                            interviewIsComplete === false ? t('admin:ClearCompletionStatus') : t('admin:SetIncomplete')
-                        }
-                        onClick={(e) => {
-                            e.preventDefault();
-                            // Second click on the same choice clears completion (null in DB).
-                            updateValuesByPath({
-                                is_completed: interviewIsComplete === false ? null : false
-                            });
-                        }}
-                    >
-                        <span className="_small">
-                            <FontAwesomeIcon icon={faBan} />
-                        </span>
-                        <FontAwesomeIcon icon={faClipboardList} />
-                    </a>
-                </React.Fragment>
-            }
-            {
-                <React.Fragment>
-                    {' '}
-                    &nbsp;&nbsp;
-                    <a
-                        href="#"
-                        className={`_together _green${interviewIsComplete === true ? ' _active-background' : ''}`}
-                        title={interviewIsComplete === true ? t('admin:ClearCompletionStatus') : t('admin:SetComplete')}
-                        onClick={(e) => {
-                            e.preventDefault();
-                            // Second click on the same choice clears completion (null in DB).
-                            updateValuesByPath({
-                                is_completed: interviewIsComplete === true ? null : true
-                            });
-                        }}
-                    >
-                        <span className="_small">
-                            <FontAwesomeIcon icon={faCheck} />
-                        </span>
-                        <FontAwesomeIcon icon={faClipboardList} />
-                    </a>
-                </React.Fragment>
-            }{' '}
-            &nbsp;&nbsp;
-            <InterviewReviewLinks interviewUuid={interviewUuid} /> &nbsp;&nbsp;
+            )}
+            {nextInterviewUuid && <TopMenuSeparator />}
+            {nextInterviewUuid && (
+                <a
+                    href="#"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        handleInterviewSummaryChange(nextInterviewUuid);
+                    }}
+                    title={t('admin:nextInterview')}
+                >
+                    <FontAwesomeIcon icon={faChevronCircleRight} />
+                </a>
+            )}
+            <TopMenuSeparator />
             <a href="#" onClick={handleEditClick} title={t('admin:editValidationInterview')}>
                 <FontAwesomeIcon icon={faPencilAlt} />
-            </a>{' '}
+            </a>
+            <TopMenuSeparator />
             <a
                 href="#"
                 onClick={(e) => {
@@ -176,55 +132,38 @@ const ValidationLinks: React.FunctionComponent<ValidationLinksProps> = ({
                 }}
                 title={t('admin:refreshInterviewAndAudit')}
             >
-                <FontAwesomeIcon icon={faListCheck} />
-            </a>{' '}
+                <FontAwesomeIcon icon={faArrowsRotate} />
+            </a>
+            <TopMenuSeparator />
             <a
                 href="#"
-                className="_together"
                 onClick={(e) => {
                     e.preventDefault();
                     refreshInterviewWithExtended();
                 }}
                 title={t('admin:refreshInterviewAndAuditWithExtended')}
             >
-                <span className="_small">
-                    <FontAwesomeIcon icon={faBolt} />
-                </span>
-                <FontAwesomeIcon icon={faListCheck} />
-            </a>{' '}
-            <a href="#" onClick={handleResetClick} title={t('admin:resetInterview')}>
-                <FontAwesomeIcon icon={faUndoAlt} />
+                <FontAwesomeIcon icon={faClipboardList} />
             </a>
-            {prevInterviewUuid && (
-                <React.Fragment>
-                    {' '}
-                    <a
-                        href="#"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            handleInterviewSummaryChange(prevInterviewUuid);
-                        }}
-                        title={t('admin:prevInterview')}
-                    >
-                        <FontAwesomeIcon icon={faChevronCircleLeft} />
-                    </a>
-                </React.Fragment>
-            )}
-            {nextInterviewUuid && (
-                <React.Fragment>
-                    {' '}
-                    <a
-                        href="#"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            handleInterviewSummaryChange(nextInterviewUuid);
-                        }}
-                        title={t('admin:nextInterview')}
-                    >
-                        <FontAwesomeIcon icon={faChevronCircleRight} />
-                    </a>
-                </React.Fragment>
-            )}
+            <TopMenuSeparator />
+            <InterviewReviewLinks interviewUuid={interviewUuid} />
+            <TopMenuSeparator />
+            <a
+                href="#"
+                className={`_yellow${interviewIsQuestionable ? ' _active-background' : ''}`}
+                title={t(interviewIsQuestionable ? 'admin:UnsetQuestionable' : 'admin:SetQuestionable')}
+                onClick={(e) => {
+                    e.preventDefault();
+                    updateValuesByPath({ is_questionable: !interviewIsQuestionable });
+                }}
+            >
+                <FontAwesomeIcon icon={faHandPaper} />
+            </a>
+            <TopMenuSeparator />
+            <a href="#" className="_red" onClick={handleResetClick} title={t('admin:resetInterview')}>
+                <FontAwesomeIcon icon={faBackwardFast} />
+            </a>
+            <TopMenuSeparator />
             {/* Confirmation modals */}
             <ConfirmModal
                 isOpen={showResetConfirmation}
