@@ -5,15 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased (0.6.9)]
+
+## [Unreleased (0.6.10)] 
+
+### Added
+
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+### Dependency updates
+
+## [0.6.9] - 2026-12-07
 
 ### Added
 
 - Admin: the interview summary shows the bird distance and the bird speed of each trip beside its duration (fixes [#2173](https://github.com/chairemobilite/evolution/issues/2173))
 - Export: CSV files of the survey objects, created from the corrected responses ([#2182](https://github.com/chairemobilite/evolution/pull/2182))
 - Export: review status of each object in the survey objects export, and whether it contains a rejected object ([#2202](https://github.com/chairemobilite/evolution/issues/2202))
+- Index the response's `_isCompleted` field, used by interview audit filter (partly fixes [#427](https://github.com/chairemobilite/evolution/issues/427))
 
 ### Changed
+
+- The response-based export is renamed to `exportAllResponsesToCsvByObject` (fixes [#2201](https://github.com/chairemobilite/evolution/issues/2201))
 
 ### Deprecated
 
@@ -26,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 ### Dependency updates
+
+* React-router: 7.18.2 => 7.18.7
+* i18next: 26.0.6 => 26.7.2
+* dompurify: 3.4.17 => 3.5.0
 
 
 ## [0.6.8] - 2026-11-16
