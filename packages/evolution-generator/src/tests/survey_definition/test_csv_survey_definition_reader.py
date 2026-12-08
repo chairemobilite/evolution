@@ -110,14 +110,14 @@ class TestCsvSurveyDefinitionReader:
         _write(tmp_path, "Labels.csv", "namespace\nhome\n")
         reader = CsvSurveyDefinitionReader(str(tmp_path))
         with pytest.raises(
-            Exception, match="Missing expected header in Labels sheet: key"
+            Exception, match="Missing expected header in Labels table: key"
         ):
             reader.get_table("Labels", ["namespace", "key"])
 
     def test_header_with_spaces_raises(self, tmp_path):
         _write(tmp_path, "Labels.csv", "namespace,the key\nhome,a\n")
         reader = CsvSurveyDefinitionReader(str(tmp_path))
-        with pytest.raises(Exception, match="Header has spaces in Labels sheet"):
+        with pytest.raises(Exception, match="Header has spaces in Labels table"):
             reader.get_headers("Labels")
 
     def test_ignores_files_that_are_not_csv(self, tmp_path):

@@ -251,7 +251,7 @@ class TestSections:
         with pytest.raises(ValidationError) as error:
             _sections(rows)
         assert error.value.errors()[0]["ctx"]["error"].args[0] == (
-            "Error in Sections - Unexpected columns: ['title_fe']. "
+            "Error in Sections - Unexpected fields: ['title_fe']. "
             "The survey languages are ['fr', 'en']."
         )
 
@@ -424,7 +424,7 @@ class TestSections:
         sections = _sections([self._row("home", "HM_", template="")])
         assert sections[0].template is None
 
-    def test_accepts_section_definition_objects_and_still_checks_the_sheet(self):
+    def test_accepts_section_definition_objects_and_still_checks_the_table(self):
         first = SectionDefinition(section="home", in_nav=False, abbreviation="HM_")
         assert len(_sections([first])) == 1
         with pytest.raises(ValidationError, match="Duplicate section 'home'"):

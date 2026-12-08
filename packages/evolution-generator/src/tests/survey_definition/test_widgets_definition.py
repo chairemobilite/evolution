@@ -88,7 +88,7 @@ class TestWidgetDefinition:
     def test_accepts_a_valid_row_of_each_input_type(self, input_type):
         assert _definition(_row(input_type)).input_type == input_type
 
-    def test_reads_the_columns_and_defaults(self):
+    def test_reads_the_fields_and_defaults(self):
         widget = _definition(_row())
         assert widget.question_name == "homeName"
         assert widget.label == {"fr": "Nom", "en": "Name"}
@@ -100,7 +100,7 @@ class TestWidgetDefinition:
         assert widget.two_columns is False
         assert widget.include_not_applicable is False
 
-    def test_treats_blank_cells_as_absent(self):
+    def test_treats_blank_values_as_absent(self):
         widget = _definition(_row(group="  ", conditional="", comments=None))
         assert widget.group is None
         assert widget.conditional is None
@@ -561,7 +561,7 @@ class TestLabels:
 
     def test_reports_a_label_in_another_language(self):
         assert _issues([_row(**{"label::es": "Nombre"})]) == [
-            "Error in Widgets - Unexpected columns: ['label::es']. The survey "
+            "Error in Widgets - Unexpected fields: ['label::es']. The survey "
             "languages are ['fr', 'en']."
         ]
 
@@ -734,7 +734,7 @@ class TestWidgetParameters:
             "formatter 'upperCase' must be one of"
         )
 
-    def test_lists_the_parameters_set_by_their_sheet_names(self):
+    def test_lists_the_parameters_set_by_their_written_names(self):
         parameters = WidgetParameters.parse("min=0 max=5 overMaxAllowed")
         assert parameters.names_set() == ["min", "max", "overMaxAllowed"]
 
@@ -1265,7 +1265,7 @@ class TestInactiveWidgets:
         assert [widget.question_name for widget in widgets] == ["homeCity"]
         assert widgets.warnings() == []
 
-    def test_keeps_the_sheet_row_numbers(self):
+    def test_keeps_the_table_row_numbers(self):
         widgets = _widgets(
             [
                 _row(question_name="homeName"),
@@ -1278,7 +1278,7 @@ class TestInactiveWidgets:
             for row_number, widget in widgets.numbered()
         ] == [(2, "homeName"), (4, "homeCity")]
 
-    def test_reports_a_row_problem_with_its_sheet_row_number(self):
+    def test_reports_a_row_problem_with_its_table_row_number(self):
         # The inactive widget is row 2, so the invalid one is row 3, not the first.
         assert _issues(
             [_row(question_name="homeOld", active=False), _row(active="yes")]
@@ -1286,7 +1286,7 @@ class TestInactiveWidgets:
             "Error in Widgets - Invalid active in row 3: 'yes' - Input should be a valid boolean"
         ]
 
-    def test_reports_a_repeated_question_name_with_its_sheet_row_numbers(self):
+    def test_reports_a_repeated_question_name_with_its_table_row_numbers(self):
         assert _issues(
             [_row(), _row(question_name="homeOld", active=False), _row()]
         ) == [
@@ -1295,7 +1295,7 @@ class TestInactiveWidgets:
             "section, with the same input_type."
         ]
 
-    def test_reports_a_group_problem_with_its_sheet_row_number(self):
+    def test_reports_a_group_problem_with_its_table_row_number(self):
         assert _issues(
             [
                 _row(question_name="homeOld", active=False),
@@ -1306,7 +1306,7 @@ class TestInactiveWidgets:
             "not match any question_name."
         ]
 
-    def test_reports_a_warning_with_its_sheet_row_number(self):
+    def test_reports_a_warning_with_its_table_row_number(self):
         widgets = _widgets(
             [
                 _row(question_name="homeOld", active=False),
@@ -1314,7 +1314,7 @@ class TestInactiveWidgets:
             ]
         )
         assert [warning.split(":")[0] for warning in widgets.warnings()] == [
-            "Widgets sheet, row 3"
+            "Widgets table, row 3"
         ]
 
     @cases(
@@ -1361,14 +1361,14 @@ class TestWarnings:
         dict(id="two_columns", columns={"two_columns": True}),
         dict(id="parameter", columns={"parameters": "min=0\nmax=4\noverMaxAllowed"}),
     )
-    def test_warns_about_a_column_a_custom_widget_does_not_use(self, columns):
+    def test_warns_about_a_field_a_custom_widget_does_not_use(self, columns):
         widgets = _widgets([_row("Custom", **columns)])
         assert widgets[0].warnings != []
         assert all(
             warning.endswith("): it is ignored") for warning in widgets[0].warnings
         )
         assert widgets.warnings() == [
-            f"Widgets sheet, row 2: {warning}" for warning in widgets[0].warnings
+            f"Widgets table, row 2: {warning}" for warning in widgets[0].warnings
         ]
 
     @cases(
@@ -1392,7 +1392,7 @@ class TestWarnings:
         ),
         dict(id="input_range", columns={"input_range": "ageSlider"}),
     )
-    def test_does_not_check_a_column_a_custom_widget_does_not_use(self, columns):
+    def test_does_not_check_a_field_a_custom_widget_does_not_use(self, columns):
         # Its value, kept for later, may not be valid anymore: only the warning.
         widget = _definition(_row("Custom", **columns))
         assert widget.warnings != []
@@ -1416,7 +1416,7 @@ class TestWarnings:
         widgets = _widgets([_row("Custom", appearance="join_with=${nowhere}")])
         assert widgets[0].warnings[0].startswith("appearance is not used")
 
-    def test_has_no_warnings_when_every_column_is_used(self):
+    def test_has_no_warnings_when_every_field_is_used(self):
         rows = [_row(), _row("Radio", question_name="homeCity")]
         assert _widgets(rows).warnings() == []
 
@@ -1429,12 +1429,12 @@ class TestWarnings:
             ]
         )
         assert [warning.split(":")[0] for warning in widgets.warnings()] == [
-            "Widgets sheet, row 2",
-            "Widgets sheet, row 4",
+            "Widgets table, row 2",
+            "Widgets table, row 4",
         ]
 
-    def test_reports_the_columns_a_built_in_widget_does_not_use(self):
-        # Only a Custom widget keeps them (see _INPUT_TYPES_KEEPING_UNUSED_COLUMNS).
+    def test_reports_the_fields_a_built_in_widget_does_not_use(self):
+        # Only a Custom widget keeps them (see _INPUT_TYPES_KEEPING_UNUSED_FIELDS).
         assert _row_issue(_row("BuiltIn", validation="emailValidation")).startswith(
             "Error in Widgets - Invalid row 2: validation is not used by input_type "
             "'BuiltIn'"

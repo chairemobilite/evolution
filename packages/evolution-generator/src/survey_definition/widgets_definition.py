@@ -7,9 +7,9 @@
 # whose validation also runs the rules across rows (question_name unique, group naming a
 # Custom or BuiltIn widget of the same section, join_with naming a neighbouring widget).
 #
-# The input_type decides most of a row's rules: which columns it needs, which ones it
+# The input_type decides most of a row's rules: which fields it needs, which ones it
 # uses, and which parameters it accepts (see WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD and
-# WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER). A column set on a row whose input type
+# WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER). A field set on a row whose input type
 # doesn't use it is reported, since the generator would silently drop it.
 #
 # This module only defines the shape and the checks; it does not read any input source.
@@ -33,22 +33,22 @@ from pydantic import (
 from survey_definition import field_checks
 from survey_definition.row_checks import (
     as_boolean,
-    collect_language_columns,
+    collect_language_fields,
     raise_if_check_fails,
     read_booleans,
     strip_blanks,
 )
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
 )
-from survey_definition.survey_table import SurveyTable
 from survey_definition.validation_context import context_languages
 
 # Field names the Widgets source must provide: the ones every row needs a value for.
-# The other columns are optional: a sheet that never uses them doesn't need them. That
-# includes the columns only some input types require (e.g. path, or choices for a Radio,
-# see WIDGET_REQUIRED_FIELDS_BY_INPUT_TYPE) and the label columns (one per language):
+# The other fields are optional: a table that never uses them doesn't need them. That
+# includes the fields only some input types require (e.g. path, or choices for a Radio,
+# see WIDGET_REQUIRED_FIELDS_BY_INPUT_TYPE) and the label fields (one per language):
 # a missing one is reported by the rows that need it.
 WIDGET_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "question_name",
@@ -57,9 +57,9 @@ WIDGET_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "section",
 )
 
-# Prefixes of the translated columns: one per language, e.g. label::fr, label_one::en.
-WIDGET_LABEL_COLUMN_PREFIX = "label::"
-WIDGET_LABEL_ONE_COLUMN_PREFIX = "label_one::"
+# Prefixes of the translated fields: one per language, e.g. label::fr, label_one::en.
+WIDGET_LABEL_FIELD_PREFIX = "label::"
+WIDGET_LABEL_ONE_FIELD_PREFIX = "label_one::"
 
 # The widget types the generator writes (see generate_widgets.py::generate_widget_statement).
 WidgetInputType = Literal[
@@ -77,12 +77,12 @@ WidgetInputType = Literal[
     "Text",
 ]
 WIDGET_INPUT_TYPES: tuple[WidgetInputType, ...] = get_args(WidgetInputType)
-# The sheet may write an input type in any case, e.g. Builtin: it is read as BuiltIn.
+# An input type may be written in any case, e.g. Builtin: it is read as BuiltIn.
 _INPUT_TYPE_BY_LOWER_CASE = {
     input_type.lower(): input_type for input_type in WIDGET_INPUT_TYPES
 }
 
-# The true/false columns, read by as_boolean: TRUE/FALSE written as text or turned into
+# The true/false fields, read by as_boolean: TRUE/FALSE written as text or turned into
 # 1/0 by a spreadsheet (e.g. LibreOffice) are accepted; other values stay errors.
 _BOOLEAN_FIELD_NAMES = (
     "active",
@@ -92,14 +92,14 @@ _BOOLEAN_FIELD_NAMES = (
 )
 
 # Widgets written by hand (customWidgets.tsx) or taken from Evolution: the generator only
-# exports them, so most columns don't apply. Their path, conditional and choices are still
+# exports them, so most fields don't apply. Their path, conditional and choices are still
 # read by the questionnaire documentation and UI tests scripts.
 HAND_WRITTEN_INPUT_TYPES: frozenset[WidgetInputType] = frozenset({"Custom", "BuiltIn"})
 
-# The input types whose unused columns and parameters are a warning, not an error, and
+# The input types whose unused fields and parameters are a warning, not an error, and
 # aren't checked: a widget made Custom often keeps the values it had before (copied to
 # customWidgets.tsx), for the day it can be generated again.
-_INPUT_TYPES_KEEPING_UNUSED_COLUMNS: frozenset[WidgetInputType] = frozenset({"Custom"})
+_INPUT_TYPES_KEEPING_UNUSED_FIELDS: frozenset[WidgetInputType] = frozenset({"Custom"})
 
 # Widgets the generator writes as a question: they save an answer at their path.
 QUESTION_INPUT_TYPES: frozenset[WidgetInputType] = frozenset(
@@ -111,9 +111,9 @@ LABELLED_INPUT_TYPES: frozenset[WidgetInputType] = (
     frozenset(WIDGET_INPUT_TYPES) - HAND_WRITTEN_INPUT_TYPES
 )
 
-# Which input types can use each optional column, e.g. only a Range can fill
-# input_range. The generator silently drops a column its input type doesn't use, so
-# filling one is reported as an error instead. A true/false column only counts when
+# Which input types can use each optional field, e.g. only a Range can fill
+# input_range. The generator silently drops a field its input type doesn't use, so
+# filling one is reported as an error instead. A true/false field only counts when
 # true. Columns not listed here (group, path, conditional, labels, ...) fit every type.
 WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD: dict[str, frozenset[WidgetInputType]] = {
     # The list of choices; the "additional choices" of a RadioNumber.
@@ -139,7 +139,7 @@ WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD: dict[str, frozenset[WidgetInputType]] = {
     "default_value": frozenset({"String"}),
 }
 
-# The columns each input type requires, besides the ones every row requires.
+# The fields each input type requires, besides the ones every row requires.
 WIDGET_REQUIRED_FIELDS_BY_INPUT_TYPE: dict[WidgetInputType, tuple[str, ...]] = {
     "Radio": ("choices",),
     "Select": ("choices",),
@@ -147,8 +147,8 @@ WIDGET_REQUIRED_FIELDS_BY_INPUT_TYPE: dict[WidgetInputType, tuple[str, ...]] = {
     "Range": ("input_range",),
 }
 
-# The input types that use each parameter of the parameters column, by its name in the
-# sheet; a parameter set on a row of another input type is reported.
+# The input types that use each parameter of the parameters field, by its name in the
+# table; a parameter set on a row of another input type is reported.
 WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER: dict[str, frozenset[WidgetInputType]] = {
     "customLabels": LABELLED_INPUT_TYPES,
     "builtInFunction": frozenset({"BuiltIn"}),
@@ -222,7 +222,7 @@ _DECIMAL_PATTERN = re.compile(r"-?\d+\.\d+")
 
 def _is_inactive_row(row: Any) -> bool:
     """
-    Whether a row of the Widgets sheet is an inactive widget (`active` FALSE or 0): it
+    Whether a row of the Widgets table is an inactive widget (`active` FALSE or 0): it
     isn't in the survey, so the Widgets table leaves it out, unchecked.
     """
     if isinstance(row, WidgetDefinition):
@@ -232,15 +232,15 @@ def _is_inactive_row(row: Any) -> bool:
 
 def _is_ignored(info: ValidationInfo) -> bool:
     """
-    Whether the column being validated is one a Custom widget doesn't use (see
-    _INPUT_TYPES_KEEPING_UNUSED_COLUMNS): it is a warning, so its value isn't checked
+    Whether the field being validated is one a Custom widget doesn't use (see
+    _INPUT_TYPES_KEEPING_UNUSED_FIELDS): it is a warning, so its value isn't checked
     (`input_type` is validated before it).
     """
     input_types = WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD.get(info.field_name)
     input_type = info.data.get("input_type")
     return (
         input_types is not None
-        and input_type in _INPUT_TYPES_KEEPING_UNUSED_COLUMNS
+        and input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS
         and input_type not in input_types
     )
 
@@ -260,7 +260,7 @@ def _is_set(value: Any) -> bool:
 
 def _split_options(text: str) -> list[tuple[str, str | None]]:
     """
-    Split a parameters or appearance cell into its (name, value) options, separated by
+    Split a parameters or appearance value into its (name, value) options, separated by
     new lines, ';' or spaces, e.g. "min=0\\nmax=5\\noverMaxAllowed" gives
     [("min", "0"), ("max", "5"), ("overMaxAllowed", None)]. The value is None for an
     option without '='.
@@ -275,13 +275,13 @@ def _split_options(text: str) -> list[tuple[str, str | None]]:
 
 class WidgetParameters(BaseModel):
     """
-    The parameters column of a Widgets row, parsed: one attribute per parameter, None
+    The parameters field of a Widgets row, parsed: one attribute per parameter, None
     (False for overMaxAllowed) when not set. Which input types use each parameter is in
     WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER, checked by WidgetDefinition.
 
     Attributes:
         custom_labels: Name of the function of customLabels.tsx that writes the label
-            instead of the label columns (`customLabels={{someCustomLabels}}`).
+            instead of the label fields (`customLabels={{someCustomLabels}}`).
         built_in_function: Name of the Evolution function that builds a BuiltIn widget
             (`builtInFunction={{someFunction}}`). Optional for now: the generator
             doesn't write BuiltIn widgets yet.
@@ -309,7 +309,7 @@ class WidgetParameters(BaseModel):
     suffix_label: str | None = Field(default=None, alias="suffixLabel")
 
     def names_set(self) -> list[str]:
-        """The names, as written in the sheet, of the parameters set."""
+        """The names, as written in the table, of the parameters set."""
         return [
             self.__class__.model_fields[field_name].alias or field_name
             for field_name in self.__class__.model_fields
@@ -321,9 +321,9 @@ class WidgetParameters(BaseModel):
         cls, text: str, input_type: WidgetInputType | None = None
     ) -> "WidgetParameters":
         """
-        Parse a parameters cell; raise ValueError listing every invalid parameter. A
+        Parse a parameters value; raise ValueError listing every invalid parameter. A
         parameter a Custom widget doesn't use is a warning (see
-        _INPUT_TYPES_KEEPING_UNUSED_COLUMNS), so its value is kept as written, unchecked.
+        _INPUT_TYPES_KEEPING_UNUSED_FIELDS), so its value is kept as written, unchecked.
         """
         values: dict[str, Any] = {}
         issues = []
@@ -341,7 +341,7 @@ class WidgetParameters(BaseModel):
                     values[name] = _parameter_value(name, value)
                 except ValueError as error:
                     if (
-                        input_type in _INPUT_TYPES_KEEPING_UNUSED_COLUMNS
+                        input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS
                         and input_type
                         not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER[name]
                     ):
@@ -366,7 +366,7 @@ class WidgetParameters(BaseModel):
 
 
 def _parameter_value(name: str, value: str | None) -> Any:
-    """The value of the parameter `name`, written `value` in the sheet; raise ValueError when invalid."""
+    """The value of the parameter `name`, written `value` in the table; raise ValueError when invalid."""
     if name == "overMaxAllowed":
         if value is not None:
             raise ValueError(
@@ -416,19 +416,19 @@ def _parameter_value(name: str, value: str | None) -> Any:
 
 class WidgetAppearance(BaseModel):
     """
-    The appearance column of a Widgets row, parsed. Only question widgets use it (see
+    The appearance field of a Widgets row, parsed. Only question widgets use it (see
     WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD).
 
     Attributes:
         join_with: question_name of the widget shown in the same box as this one
             (`join_with=${contactEmail}`), e.g. the fields of an address. It must be the
             widget just before or after this one in its section (see Widgets).
-        unparsed: Only for a Custom widget, which doesn't use appearance: the cell as
+        unparsed: Only for a Custom widget, which doesn't use appearance: the value as
             written when it isn't a valid appearance (e.g. `joinWith=homeCity`). It
             isn't checked, as a widget made Custom may keep the values it had before.
-            It is only kept so the row knows the cell is filled, and reports it as a
+            It is only kept so the row knows the value is filled, and reports it as a
             warning ("appearance is not used by input_type 'Custom'"); without it, the
-            cell would look empty, and the warning would be lost.
+            value would look empty, and the warning would be lost.
     """
 
     model_config = ConfigDict(strict=True, frozen=True)
@@ -438,7 +438,7 @@ class WidgetAppearance(BaseModel):
 
     @classmethod
     def parse(cls, text: str) -> "WidgetAppearance":
-        """Parse an appearance cell; raise ValueError listing every invalid option."""
+        """Parse an appearance value; raise ValueError listing every invalid option."""
         values: dict[str, Any] = {}
         issues = []
         for name, value in _split_options(text):
@@ -464,9 +464,9 @@ class WidgetDefinition(BaseModel):
     """
     One row of the Widgets table: one widget of a section, validated on construction.
 
-    Input: one row's fields, as keyword arguments or a dict, keyed by the sheet's
-        column names (e.g. `WidgetDefinition(**row)`, one row of the "Widgets" sheet).
-        A blank or whitespace-only cell is treated as an absent value.
+    Input: one row's fields, as keyword arguments or a dict, keyed by the table's
+        field names (e.g. `WidgetDefinition(**row)`, one row of the Widgets table).
+        A blank or whitespace-only value is treated as an absent value.
     Output: a validated instance if every rule passes (see Attributes below);
         otherwise raises `pydantic.ValidationError` naming every field that failed.
 
@@ -488,7 +488,7 @@ class WidgetDefinition(BaseModel):
             in widgetsNames.ts and its translation key. Required; must be a valid
             TypeScript identifier and unique across the table.
         input_type: The kind of widget (see WidgetInputType). Required. It decides
-            which other columns are required or used (see
+            which other fields are required or used (see
             WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD).
         active: Whether the widget is in the survey. Required. The Widgets table leaves
             an inactive widget out, unchecked (see Widgets).
@@ -502,10 +502,10 @@ class WidgetDefinition(BaseModel):
             in a group, e.g. 'age' or 'household.persons.{_activePersonId}.age'.
             Required unless `input_type` is Custom or BuiltIn.
         label: The label (the text, for InfoText) by language, read from the
-            `label::<language>` columns. Required in every survey language, except
+            `label::<language>` fields. Required in every survey language, except
             for Custom and BuiltIn widgets and when the customLabels parameter is set.
         label_one: Singular label, by language, read from the `label_one::<language>`
-            columns, used for a single person. Optional, but when set, it must be in
+            fields, used for a single person. Optional, but when set, it must be in
             every survey language too.
         parameters: The options of the input type (see WidgetParameters), written
             `name=value` and separated by new lines, ';' or spaces.
@@ -540,14 +540,14 @@ class WidgetDefinition(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data: Any) -> Any:
-        """Treat a blank/whitespace-only cell as an absent key, gather the label columns, and read the cells a spreadsheet may have changed (see below)."""
+    def _prepare_fields(cls, data: Any) -> Any:
+        """Treat a blank/whitespace-only value as an absent key, gather the label fields, and read the values a spreadsheet may have changed (see below)."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
-            strip_blanks(data), "label_one", WIDGET_LABEL_ONE_COLUMN_PREFIX
+        data = collect_language_fields(
+            strip_blanks(data), "label_one", WIDGET_LABEL_ONE_FIELD_PREFIX
         )
-        data = collect_language_columns(data, "label", WIDGET_LABEL_COLUMN_PREFIX)
+        data = collect_language_fields(data, "label", WIDGET_LABEL_FIELD_PREFIX)
         # A spreadsheet stores a value like 97 or 1.5 as a number.
         for field_name in ("custom_choice", "default_value"):
             value = data.get(field_name)
@@ -595,17 +595,17 @@ class WidgetDefinition(BaseModel):
     @property
     def warnings(self) -> list[str]:
         """
-        The columns and parameters set on a Custom widget that it doesn't use: the
+        The fields and parameters set on a Custom widget that it doesn't use: the
         generator ignores them, and a widget made Custom often keeps the values it had
         before, for later, so they are warnings (see
-        _INPUT_TYPES_KEEPING_UNUSED_COLUMNS). On another input type, they are errors.
+        _INPUT_TYPES_KEEPING_UNUSED_FIELDS). On another input type, they are errors.
         """
         return self._warnings
 
     @field_validator("parameters", mode="before")
     @classmethod
     def _parse_parameters(cls, value: Any, info: ValidationInfo) -> Any:
-        """Parse the parameters cell into WidgetParameters."""
+        """Parse the parameters value into WidgetParameters."""
         if not isinstance(value, str):
             return value
         return WidgetParameters.parse(value, info.data.get("input_type"))
@@ -613,7 +613,7 @@ class WidgetDefinition(BaseModel):
     @field_validator("appearance", mode="before")
     @classmethod
     def _parse_appearance(cls, value: Any, info: ValidationInfo) -> Any:
-        """Parse the appearance cell into WidgetAppearance; kept as written when the input type ignores it (see WidgetAppearance.unparsed)."""
+        """Parse the appearance value into WidgetAppearance; kept as written when the input type ignores it (see WidgetAppearance.unparsed)."""
         if not isinstance(value, str):
             return value
         try:
@@ -671,13 +671,13 @@ class WidgetDefinition(BaseModel):
     @model_validator(mode="after")
     def _widget_is_complete(self, info: ValidationInfo) -> Self:
         """
-        Check the rules the input type decides (required and unused columns and
+        Check the rules the input type decides (required and unused fields and
         parameters, RadioNumber range), the labels, and the names of the other tables.
-        On a Custom widget, an unused column or parameter is a warning instead (see
-        _INPUT_TYPES_KEEPING_UNUSED_COLUMNS).
+        On a Custom widget, an unused field or parameter is a warning instead (see
+        _INPUT_TYPES_KEEPING_UNUSED_FIELDS).
         """
         unused = [*self._unused_fields(), *self._unused_parameters()]
-        if self.input_type in _INPUT_TYPES_KEEPING_UNUSED_COLUMNS:
+        if self.input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS:
             self._warnings = [f"{message}: it is ignored" for message in unused]
             unused = []
         issues = [
@@ -692,11 +692,11 @@ class WidgetDefinition(BaseModel):
         return self
 
     def _uses(self, field_name: str) -> bool:
-        """Whether this widget's input type uses the column (see WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD)."""
+        """Whether this widget's input type uses the field (see WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD)."""
         return self.input_type in WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD[field_name]
 
     def _field_is_set(self, field_name: str) -> bool:
-        """Whether a column is set: not blank, and true for a true/false column."""
+        """Whether a field is set: not blank, and true for a true/false field."""
         if field_name == "appearance":
             return (
                 self.appearance.join_with is not None
@@ -705,7 +705,7 @@ class WidgetDefinition(BaseModel):
         return _is_set(getattr(self, field_name))
 
     def _input_type_issues(self) -> list[str]:
-        """Check the columns the input type requires."""
+        """Check the fields the input type requires."""
         issues = []
         if self.path is None and self.input_type not in HAND_WRITTEN_INPUT_TYPES:
             issues.append(f"path is required for input_type {self.input_type!r}")
@@ -723,14 +723,13 @@ class WidgetDefinition(BaseModel):
         return issues
 
     def _ignores(self, field_name: str) -> bool:
-        """Whether this is a Custom widget that doesn't use the column: its value isn't checked (see _INPUT_TYPES_KEEPING_UNUSED_COLUMNS)."""
-        return (
-            self.input_type in _INPUT_TYPES_KEEPING_UNUSED_COLUMNS
-            and not self._uses(field_name)
+        """Whether this is a Custom widget that doesn't use the field: its value isn't checked (see _INPUT_TYPES_KEEPING_UNUSED_FIELDS)."""
+        return self.input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS and not self._uses(
+            field_name
         )
 
     def _unused_fields(self) -> list[str]:
-        """The columns set that the input type doesn't use (see WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD)."""
+        """The fields set that the input type doesn't use (see WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD)."""
         return [
             f"{field_name} is not used by input_type {self.input_type!r} (only by "
             f"{sorted(input_types)})"
@@ -790,20 +789,20 @@ class WidgetDefinition(BaseModel):
         issues = []
         if label_is_required:
             issues.extend(
-                f"{WIDGET_LABEL_COLUMN_PREFIX}{language} is required"
+                f"{WIDGET_LABEL_FIELD_PREFIX}{language} is required"
                 for language in languages
                 if language not in self.label
             )
         elif self.label:
             issues.extend(
-                f"{WIDGET_LABEL_COLUMN_PREFIX}{language} is required when label is "
+                f"{WIDGET_LABEL_FIELD_PREFIX}{language} is required when label is "
                 "set in another language"
                 for language in languages
                 if language not in self.label
             )
         if self.label_one:
             issues.extend(
-                f"{WIDGET_LABEL_ONE_COLUMN_PREFIX}{language} is required when "
+                f"{WIDGET_LABEL_ONE_FIELD_PREFIX}{language} is required when "
                 "label_one is set in another language"
                 for language in languages
                 if language not in self.label_one
@@ -813,7 +812,7 @@ class WidgetDefinition(BaseModel):
     def _other_table_issues(self, context: dict) -> list[str]:
         """
         Check that the section, conditional, choices, custom_choice and input_range
-        name rows of the other tables, from the validation context. A column a Custom
+        name rows of the other tables, from the validation context. A field a Custom
         widget doesn't use is a warning, so its value isn't checked.
         """
         issues = []
@@ -916,34 +915,34 @@ def _unique_question_names(
 
 class Widgets(SurveyTable[WidgetDefinition]):
     """
-    The whole Widgets sheet: a list of WidgetDefinition that has passed every check,
+    The whole Widgets table: a list of WidgetDefinition that has passed every check,
     the ones on each row and the ones across rows (see _collect_all_issues).
 
     Input: a list (or tuple/set/frozenset) of rows, each either a raw dict (e.g. every
         row of the "Widgets" sheet, as read from Excel) or an already-built
         WidgetDefinition.
     Output: a validated instance — iterable, indexable, `len()`-able, one
-        WidgetDefinition per active widget in source order — if the whole sheet passes
+        WidgetDefinition per active widget in source order — if the whole table passes
         every rule; otherwise raises `pydantic.ValidationError`. Its message lists
         every row problem, repeated question_name and label in another language at
         once; `group` and `join_with` are only checked once those pass.
 
     An inactive widget (`active` FALSE or 0) isn't in the survey: it is left out,
     unchecked, so the scripts never see it. The rows keep the numbers they have in the
-    sheet, inactive ones included: every message names the sheet's row, and
+    table, inactive ones included: every message names the table's row, and
     `numbered()` gives each widget with its row number.
 
-    An instance only exists if the sheet is valid, so whatever holds one doesn't need
+    An instance only exists if the table is valid, so whatever holds one doesn't need
     to check it again.
     """
 
-    # The sheet's row number of each widget, in order (see numbered): the inactive
+    # The table's row number of each widget, in order (see numbered): the inactive
     # rows left out still count. None when built from something else than rows.
     _row_numbers: list[int] | None = PrivateAttr(default=None)
     # The (section, question_name) of the inactive widgets left out, to explain why a
     # group or join_with naming one of them is invalid.
     _inactive_keys: set[tuple[Any, Any]] = PrivateAttr(default_factory=set)
-    # The sections of every row, inactive ones included, in sheet order (see
+    # The sections of every row, inactive ones included, in table order (see
     # section_names). None when built from something else than rows.
     _section_names: list[str] | None = PrivateAttr(default=None)
 
@@ -955,7 +954,7 @@ class Widgets(SurveyTable[WidgetDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, WidgetDefinition)) for row in rows):
-                widgets, issues = collect_sheet_issues(
+                widgets, issues = collect_table_issues(
                     rows=rows,
                     model=WidgetDefinition,
                     table_name="Widgets",
@@ -963,14 +962,14 @@ class Widgets(SurveyTable[WidgetDefinition]):
                     is_skipped=_is_inactive_row,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
-                    # (e.g. a label::fe typo), reported once for the sheet.
-                    sheet_rules=[
+                    # (e.g. a label::fe typo), reported once for the table.
+                    table_rules=[
                         _unique_question_names,
                         fields_in_survey_languages(
                             info,
                             {
-                                "label": WIDGET_LABEL_COLUMN_PREFIX,
-                                "label_one": WIDGET_LABEL_ONE_COLUMN_PREFIX,
+                                "label": WIDGET_LABEL_FIELD_PREFIX,
+                                "label_one": WIDGET_LABEL_ONE_FIELD_PREFIX,
                             },
                         ),
                     ],
@@ -997,16 +996,16 @@ class Widgets(SurveyTable[WidgetDefinition]):
         return handler(rows)
 
     def numbered(self) -> list[tuple[int, WidgetDefinition]]:
-        """Each widget with its row number in the sheet, inactive rows counted (see Widgets)."""
+        """Each widget with its row number in the table, inactive rows counted (see Widgets)."""
         row_numbers = self._row_numbers or range(2, len(self.root) + 2)
         return list(zip(row_numbers, self.root))
 
     def section_names(self) -> list[str]:
         """
-        The sections of the sheet's widgets, in sheet order, inactive ones included: a
+        The sections of the table's widgets, in table order, inactive ones included: a
         section whose widgets are all inactive still has its files, regenerated empty.
         An inactive widget isn't checked, so its section may not be in the Sections
-        sheet.
+        table.
         """
         if self._section_names is None:
             return list(dict.fromkeys(widget.section for widget in self.root))
@@ -1126,18 +1125,18 @@ class Widgets(SurveyTable[WidgetDefinition]):
 
     def warnings(self) -> list[str]:
         """
-        The problems that don't reject the sheet, one per row and problem (see
-        WidgetDefinition.warnings), e.g. a column a Custom widget doesn't use.
+        The problems that don't reject the table, one per row and problem (see
+        WidgetDefinition.warnings), e.g. a field a Custom widget doesn't use.
         """
         return [
-            f"Widgets sheet, row {row_number}: {warning}"
+            f"Widgets table, row {row_number}: {warning}"
             for row_number, widget in self.numbered()
             for warning in widget.warnings
         ]
 
 
 def _widget_key(row: Any) -> tuple[Any, Any]:
-    """The (section, question_name) of a widget or of a sheet row, which finds a widget: a name may repeat in another section."""
+    """The (section, question_name) of a widget or of a table row, which finds a widget: a name may repeat in another section."""
     if isinstance(row, WidgetDefinition):
         return (row.section, row.question_name)
     return (row.get("section"), row.get("question_name"))

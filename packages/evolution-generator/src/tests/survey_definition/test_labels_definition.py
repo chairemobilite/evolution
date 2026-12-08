@@ -39,7 +39,7 @@ def _issues(rows: list) -> list[str]:
 
 
 class TestLabelDefinition:
-    def test_gathers_the_label_columns_by_language(self):
+    def test_gathers_the_label_fields_by_language(self):
         label = LabelDefinition.model_validate(
             _row(**{"label_one::fr": "Un", "label_one::en": "One"}), context=CONTEXT
         )
@@ -52,7 +52,7 @@ class TestLabelDefinition:
         label = LabelDefinition.model_validate(_row(), context=CONTEXT)
         assert label.label_one == {}
 
-    def test_blank_label_one_columns_are_absent(self):
+    def test_blank_label_one_fields_are_absent(self):
         label = LabelDefinition.model_validate(
             _row(**{"label_one::fr": None, "label_one::en": "  "}), context=CONTEXT
         )
@@ -128,7 +128,7 @@ class TestLabels:
             ),
         ]
         assert _issues(rows) == [
-            "Error in Labels - Unexpected columns: ['label::fe', 'label_one::es']. "
+            "Error in Labels - Unexpected fields: ['label::fe', 'label_one::es']. "
             "The survey languages are ['fr', 'en']."
         ]
 

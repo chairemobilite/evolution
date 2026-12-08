@@ -24,22 +24,22 @@ from pydantic import (
 
 from survey_definition import field_checks
 from survey_definition.row_checks import (
-    collect_language_columns,
+    collect_language_fields,
     raise_if_check_fails,
     read_booleans,
     strip_blanks,
 )
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
 )
-from survey_definition.survey_table import SurveyTable
 from survey_definition.validation_context import context_languages
 
 # Field names the Choices source must provide, even though value, spreadChoicesName and
-# conditional may be blank on a given row. The label columns (one per language) aren't
+# conditional may be blank on a given row. The label fields (one per language) aren't
 # listed: a missing one is reported by the rows that need it. The label_one::<language>
-# and hidden columns are optional: a sheet that never uses them doesn't need them.
+# and hidden fields are optional: a table that never uses them doesn't need them.
 CHOICE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "choicesName",
     "value",
@@ -47,9 +47,9 @@ CHOICE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "conditional",
 )
 
-# Prefixes of the translated columns: one per language, e.g. label::fr, label_one::en.
-CHOICE_LABEL_COLUMN_PREFIX = "label::"
-CHOICE_LABEL_ONE_COLUMN_PREFIX = "label_one::"
+# Prefixes of the translated fields: one per language, e.g. label::fr, label_one::en.
+CHOICE_LABEL_FIELD_PREFIX = "label::"
+CHOICE_LABEL_ONE_FIELD_PREFIX = "label_one::"
 
 
 class ChoiceDefinition(BaseModel):
@@ -57,9 +57,9 @@ class ChoiceDefinition(BaseModel):
     One row of the Choices table: one choice of a list, or a spread of another list,
     validated on construction.
 
-    Input: one row's fields, as keyword arguments or a dict, keyed by the sheet's
-        column names (e.g. `ChoiceDefinition(**row)`, one row of the "Choices" sheet).
-        A blank or whitespace-only cell is treated as an absent value.
+    Input: one row's fields, as keyword arguments or a dict, keyed by the table's
+        field names (e.g. `ChoiceDefinition(**row)`, one row of the Choices table).
+        A blank or whitespace-only value is treated as an absent value.
     Output: a validated instance if every rule passes (see Attributes below);
         otherwise raises `pydantic.ValidationError` naming every field that failed,
         not just the first.
@@ -71,23 +71,23 @@ class ChoiceDefinition(BaseModel):
     conditional names of the Conditionals table, e.g. `Choices.model_validate(rows,
     context={"languages": ("fr", "en"), "conditional_names": {"isAdultConditional"}})`.
     Validation is strict: no type coercion (e.g. the string "yes" is rejected for
-    `hidden`), except that a number in a label column is read as text, and that
+    `hidden`), except that a number in a label field is read as text, and that
     `hidden` accepts TRUE/FALSE written as text or as 1/0 (see row_checks.as_boolean).
 
     Attributes:
-        choices_name: Name of the list this row belongs to (column `choicesName`);
+        choices_name: Name of the list this row belongs to (field `choicesName`);
             shared by every row of the same list. Required; must be a valid TypeScript
             identifier, since it names the exported list.
         value: Value saved when this choice is selected: a str, int, float or bool.
             Required unless `spread_choices_name` is set.
         label: Label shown for this choice, by language, read from the
-            `label::<language>` columns (e.g. {"fr": "Oui", "en": "Yes"}). Required in
+            `label::<language>` fields (e.g. {"fr": "Oui", "en": "Yes"}). Required in
             every survey language unless `spread_choices_name` is set.
         label_one: Singular label, by language, read from the `label_one::<language>`
-            columns, used when the label is addressed to a single person. Optional, but
+            fields, used when the label is addressed to a single person. Optional, but
             when set, it must be in every survey language too.
         spread_choices_name: Name of another list whose choices are copied in place of
-            this row (column `spreadChoicesName`). If set, must name a list that starts
+            this row (field `spreadChoicesName`). If set, must name a list that starts
             in an earlier row; this row's value and labels are then not used.
         conditional: Name of the conditional that decides whether this choice is shown.
             If set, must be a valid TypeScript identifier, and a generated one (not a
@@ -96,21 +96,21 @@ class ChoiceDefinition(BaseModel):
     """
 
     # strict=True: see SectionDefinition. validate_by_name lets code build an instance
-    # with the attribute names (choices_name=...) as well as the sheet's column names.
+    # with the attribute names (choices_name=...) as well as the table's field names.
     model_config = ConfigDict(strict=True, validate_by_name=True)
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data: Any) -> Any:
-        """Treat a blank/whitespace-only cell as an absent key, read the true/false cells, and gather the label::<language> and label_one::<language> columns."""
+    def _prepare_fields(cls, data: Any) -> Any:
+        """Treat a blank/whitespace-only value as an absent key, read the true/false fields, and gather the label::<language> and label_one::<language> fields."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
+        data = collect_language_fields(
             read_booleans(strip_blanks(data), ("hidden",)),
             "label_one",
-            CHOICE_LABEL_ONE_COLUMN_PREFIX,
+            CHOICE_LABEL_ONE_FIELD_PREFIX,
         )
-        return collect_language_columns(data, "label", CHOICE_LABEL_COLUMN_PREFIX)
+        return collect_language_fields(data, "label", CHOICE_LABEL_FIELD_PREFIX)
 
     # No default: a blank value here is a genuinely missing required value.
     choices_name: str = Field(alias="choicesName")
@@ -167,13 +167,13 @@ class ChoiceDefinition(BaseModel):
             # The languages are only read here, so a spread row needs none.
             languages = context_languages(info)
             issues.extend(
-                f"{CHOICE_LABEL_COLUMN_PREFIX}{language} is required"
+                f"{CHOICE_LABEL_FIELD_PREFIX}{language} is required"
                 for language in languages
                 if language not in self.label
             )
             if self.label_one:
                 issues.extend(
-                    f"{CHOICE_LABEL_ONE_COLUMN_PREFIX}{language} is required when "
+                    f"{CHOICE_LABEL_ONE_FIELD_PREFIX}{language} is required when "
                     "label_one is set in another language"
                     for language in languages
                     if language not in self.label_one
@@ -200,20 +200,20 @@ class ChoiceDefinition(BaseModel):
 
 class Choices(SurveyTable[ChoiceDefinition]):
     """
-    The whole Choices sheet: a list of ChoiceDefinition that has passed every check,
+    The whole Choices table: a list of ChoiceDefinition that has passed every check,
     the ones on each row and the ones across rows (see its model validators).
 
     Input: a list (or tuple/set/frozenset) of rows, each either a raw dict (e.g. every
         row of the "Choices" sheet, as read from Excel) or an already-built
         ChoiceDefinition.
     Output: a validated instance — iterable, indexable, `len()`-able, one
-        ChoiceDefinition per row in source order — if the whole sheet passes every
+        ChoiceDefinition per row in source order — if the whole table passes every
         rule; otherwise raises `pydantic.ValidationError`. Its message lists every row
         problem, and the labels in another language than the survey languages, at
         once; `spreadChoicesName` and the duplicate values of a list are only checked
         once those pass.
 
-    An instance only exists if the sheet is valid, so whatever holds one doesn't need
+    An instance only exists if the table is valid, so whatever holds one doesn't need
     to check it again. Build it from the rows as read from the source (dicts) or from
     ChoiceDefinition objects.
     """
@@ -225,20 +225,20 @@ class Choices(SurveyTable[ChoiceDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, ChoiceDefinition)) for row in rows):
-                choices, issues = collect_sheet_issues(
+                choices, issues = collect_table_issues(
                     rows=rows,
                     model=ChoiceDefinition,
                     table_name="Choices",
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
-                    # (e.g. a label::fe typo), reported once for the sheet.
-                    sheet_rules=[
+                    # (e.g. a label::fe typo), reported once for the table.
+                    table_rules=[
                         fields_in_survey_languages(
                             info,
                             {
-                                "label": CHOICE_LABEL_COLUMN_PREFIX,
-                                "label_one": CHOICE_LABEL_ONE_COLUMN_PREFIX,
+                                "label": CHOICE_LABEL_FIELD_PREFIX,
+                                "label_one": CHOICE_LABEL_ONE_FIELD_PREFIX,
                             },
                         )
                     ],

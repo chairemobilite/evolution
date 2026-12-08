@@ -2,9 +2,9 @@
 # This file is licensed under the MIT License.
 # License text available at https://opensource.org/licenses/MIT
 
-# Note: Checks on a whole sheet (table) of the survey definition, the same for every
-# table. collect_sheet_issues parses every row into the table's definition model, then
-# runs the rules a single row can't check by itself, given as a list of "sheet rules".
+# Note: Checks on a whole table of the survey definition, the same for every table.
+# collect_table_issues parses every row into the table's definition model, then runs
+# the rules a single row can't check by itself, given as a list of "table rules".
 # Each table's module says which model and which rules to use (see
 # sections_definition.py::Sections._collect_all_issues). Reports every problem
 # found, not just the first.
@@ -16,18 +16,18 @@ from pydantic import BaseModel, ValidationError, ValidationInfo
 from survey_definition.row_checks import format_pydantic_errors
 from survey_definition.validation_context import context_languages
 
-type SheetRule[M: BaseModel] = Callable[[Sequence[tuple[int, M]], str], list[str]]
+type TableRule[M: BaseModel] = Callable[[Sequence[tuple[int, M]], str], list[str]]
 
 
-def collect_sheet_issues[M: BaseModel](
+def collect_table_issues[M: BaseModel](
     rows: list[dict | M],
     model: type[M],
     table_name: str,
-    sheet_rules: Sequence[SheetRule[M]],
+    table_rules: Sequence[TableRule[M]],
     context: dict | None = None,
     is_skipped: Callable[[dict | M], bool] | None = None,
 ) -> tuple[list[M], list[str]]:
-    """Parse every row into `model`, then run each of `sheet_rules` on the rows that parsed. Returns (parsed rows, every issue found).
+    """Parse every row into `model`, then run each of `table_rules` on the rows that parsed. Returns (parsed rows, every issue found).
 
     A row for which `is_skipped` is true (e.g. an inactive widget) is left out: it isn't
     parsed, checked or returned. The rows are still numbered as in the source, skipped
@@ -35,9 +35,9 @@ def collect_sheet_issues[M: BaseModel](
 
     `context` is the table's validation context (see validation_context.py), passed on
     to each row so its rules can read it. A row that is already a `model` instance was
-    checked when it was built, so it is kept as is; the sheet rules still apply to it.
+    checked when it was built, so it is kept as is; the table rules still apply to it.
     Blank-stripping isn't done here: each table's own model handles that itself (see
-    SectionDefinition._prepare_cells).
+    SectionDefinition._prepare_fields).
     """
     issues: list[str] = []
     parsed: list[tuple[int, M]] = []
@@ -55,14 +55,14 @@ def collect_sheet_issues[M: BaseModel](
             continue
         parsed.append((row_number, definition))
 
-    for sheet_rule in sheet_rules:
-        issues.extend(sheet_rule(parsed, table_name))
+    for table_rule in table_rules:
+        issues.extend(table_rule(parsed, table_name))
 
     return [definition for _, definition in parsed], issues
 
 
-def unique_field(field_name: str) -> SheetRule[BaseModel]:
-    """Build a sheet rule: the value of `field_name` must not repeat across rows."""
+def unique_field(field_name: str) -> TableRule[BaseModel]:
+    """Build a table rule: the value of `field_name` must not repeat across rows."""
 
     def rule(rows: Sequence[tuple[int, BaseModel]], table_name: str) -> list[str]:
         prefix = f"Error in {table_name} - "
@@ -81,44 +81,44 @@ def unique_field(field_name: str) -> SheetRule[BaseModel]:
 
 
 def fields_in_survey_languages(
-    info: ValidationInfo, column_prefix_by_field: dict[str, str]
-) -> SheetRule[BaseModel]:
+    info: ValidationInfo, prefix_by_field: dict[str, str]
+) -> TableRule[BaseModel]:
     """
-    Build a sheet rule: no row has a translated field in a language that isn't a survey
+    Build a table rule: no row has a translated field in a language that isn't a survey
     language (from the validation context `info`), e.g. from a typo such as title_fe.
     Reported once for the table, not on each row.
 
-    `column_prefix_by_field` maps each translated field, a dict by language (see
-    row_checks.py::collect_language_columns), to the prefix of its columns, e.g.
-    {"title": "title_"}, to name the unexpected columns. The survey languages are only
-    read when a row has a translated value, so a table without any can be built
-    without them. Without any language (they were invalid, and reported as such),
-    there is nothing to compare to.
+    `prefix_by_field` maps each translated field, a dict by language (see
+    row_checks.py::collect_language_fields), to the prefix of its fields, one per
+    language, e.g. {"title": "title_"}, to name the unexpected fields. The survey
+    languages are only read when a row has a translated value, so a table without any
+    can be built without them. Without any language (they were invalid, and reported
+    as such), there is nothing to compare to.
     """
 
     def rule(rows: Sequence[tuple[int, BaseModel]], table_name: str) -> list[str]:
-        columns_by_language: dict[str, set[str]] = {}
+        fields_by_language: dict[str, set[str]] = {}
         for _, definition in rows:
-            for field_name, column_prefix in column_prefix_by_field.items():
+            for field_name, field_prefix in prefix_by_field.items():
                 for language in getattr(definition, field_name):
-                    columns_by_language.setdefault(language, set()).add(
-                        column_prefix + language
+                    fields_by_language.setdefault(language, set()).add(
+                        field_prefix + language
                     )
-        if not columns_by_language:
+        if not fields_by_language:
             return []
         languages = context_languages(info)
         if not languages:
             return []
-        other_columns = sorted(
-            column
-            for language, columns in columns_by_language.items()
+        other_fields = sorted(
+            field
+            for language, fields in fields_by_language.items()
             if language not in languages
-            for column in columns
+            for field in fields
         )
-        if not other_columns:
+        if not other_fields:
             return []
         return [
-            f"Error in {table_name} - Unexpected columns: {other_columns}. "
+            f"Error in {table_name} - Unexpected fields: {other_fields}. "
             f"The survey languages are {list(languages)}."
         ]
 

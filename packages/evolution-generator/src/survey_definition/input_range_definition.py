@@ -24,32 +24,32 @@ from pydantic import (
 
 from survey_definition import field_checks
 from survey_definition.row_checks import (
-    collect_language_columns,
+    collect_language_fields,
     raise_if_check_fails,
     read_whole_numbers,
     strip_blanks,
 )
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
     unique_field,
 )
-from survey_definition.survey_table import SurveyTable
 from survey_definition.validation_context import context_languages
 
-# Field names the InputRange source must provide. The label and unit columns (one per
+# Field names the InputRange source must provide. The label and unit fields (one per
 # language) aren't listed: a missing one is reported by the rows that need it. Like
-# value_when_hidden in Conditionals, the input_color column doesn't need to exist at
-# all in a sheet that never sets it.
+# value_when_hidden in Conditionals, the input_color field doesn't need to exist at
+# all in a table that never sets it.
 INPUT_RANGE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "input_range_name",
     "min_value",
     "max_value",
 )
 
-# Prefixes of the translated columns, by field: one column per language, e.g.
+# Prefixes of the translated fields, by field: one field per language, e.g.
 # label_min::fr, unit::en.
-INPUT_RANGE_COLUMN_PREFIX_BY_FIELD: dict[str, str] = {
+INPUT_RANGE_PREFIX_BY_FIELD: dict[str, str] = {
     "label_min": "label_min::",
     "label_middle": "label_middle::",
     "label_max": "label_max::",
@@ -75,8 +75,8 @@ class InputRangeDefinition(BaseModel):
     widget), validated on construction.
 
     Input: one row's fields, as keyword arguments or a dict (e.g.
-        `InputRangeDefinition(**row)`, one row of the "InputRange" sheet). A blank or
-        whitespace-only cell is treated as an absent value.
+        `InputRangeDefinition(**row)`, one row of the InputRange table). A blank or
+        whitespace-only value is treated as an absent value.
     Output: a validated instance if every per-row rule passes; otherwise raises
         `pydantic.ValidationError` naming every field that failed, not just the first.
 
@@ -90,21 +90,21 @@ class InputRangeDefinition(BaseModel):
 
     Attributes:
         input_range_name: Name of this slider, exported from inputRange.tsx and used in
-            the Widgets sheet's `inputRange` column. Required; must be a valid
+            the Widgets table's `inputRange` field. Required; must be a valid
             TypeScript identifier and unique across the table.
         label_min: Label under the minimum value, by language, read from the
-            `label_min::<language>` columns. Required, in every survey language.
+            `label_min::<language>` fields. Required, in every survey language.
         label_middle: Label under the middle value, by language, read from the
-            `label_middle::<language>` columns. Optional, but when set, it must be in
+            `label_middle::<language>` fields. Optional, but when set, it must be in
             every survey language too.
         label_max: Label under the maximum value, by language, read from the
-            `label_max::<language>` columns. Required, in every survey language.
+            `label_max::<language>` fields. Required, in every survey language.
         min_value: Minimum value of the slider, a whole number. Required; must be less
             than `max_value`. A negative value leaves room for a "no answer" zone: the
             generated label is blank below 0.
         max_value: Maximum value of the slider, a whole number. Required.
         unit: Unit shown after the selected value, e.g. "%", by language, read from the
-            `unit::<language>` columns. Optional, but when set, it must be in every
+            `unit::<language>` fields. Optional, but when set, it must be in every
             survey language too.
         input_color: Color of the slider track (see InputRangeColor). Blank means
             INPUT_RANGE_DEFAULT_COLOR.
@@ -115,13 +115,13 @@ class InputRangeDefinition(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data: Any) -> Any:
-        """Treat a blank/whitespace-only cell as an absent key, read a whole number written as text, and gather the label and unit columns of each language."""
+    def _prepare_fields(cls, data: Any) -> Any:
+        """Treat a blank/whitespace-only value as an absent key, read a whole number written as text, and gather the label and unit fields of each language."""
         if not isinstance(data, dict):
             return data
         data = read_whole_numbers(strip_blanks(data), ("min_value", "max_value"))
-        for field_name, column_prefix in INPUT_RANGE_COLUMN_PREFIX_BY_FIELD.items():
-            data = collect_language_columns(data, field_name, column_prefix)
+        for field_name, field_prefix in INPUT_RANGE_PREFIX_BY_FIELD.items():
+            data = collect_language_fields(data, field_name, field_prefix)
         return data
 
     # No default: a blank value here is a genuinely missing required value.
@@ -181,19 +181,19 @@ class InputRangeDefinition(BaseModel):
 
 class InputRanges(SurveyTable[InputRangeDefinition]):
     """
-    The whole InputRange sheet: a list of InputRangeDefinition that has passed every
+    The whole InputRange table: a list of InputRangeDefinition that has passed every
     check, the ones on each row and the ones across rows (see _collect_all_issues).
 
     Input: a list (or tuple/set/frozenset) of rows, each either a raw dict (e.g. every
         row of the "InputRange" sheet, as read from Excel) or an already-built
         InputRangeDefinition.
     Output: a validated instance — iterable, indexable, `len()`-able, one
-        InputRangeDefinition per row in source order — if the whole sheet passes every
+        InputRangeDefinition per row in source order — if the whole table passes every
         rule (each row's own rules, plus unique `input_range_name` and labels and
         units only in the survey languages); otherwise raises
         `pydantic.ValidationError`, whose message lists every problem at once.
 
-    An instance only exists if the sheet is valid, so whatever holds one doesn't need
+    An instance only exists if the table is valid, so whatever holds one doesn't need
     to check it again.
     """
 
@@ -205,19 +205,17 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, InputRangeDefinition)) for row in rows):
-                input_ranges, issues = collect_sheet_issues(
+                input_ranges, issues = collect_table_issues(
                     rows=rows,
                     model=InputRangeDefinition,
                     table_name="InputRange",
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label or unit is in another
-                    # language (e.g. a unit::fe typo), reported once for the sheet.
-                    sheet_rules=[
+                    # language (e.g. a unit::fe typo), reported once for the table.
+                    table_rules=[
                         unique_field("input_range_name"),
-                        fields_in_survey_languages(
-                            info, INPUT_RANGE_COLUMN_PREFIX_BY_FIELD
-                        ),
+                        fields_in_survey_languages(info, INPUT_RANGE_PREFIX_BY_FIELD),
                     ],
                 )
                 if issues:

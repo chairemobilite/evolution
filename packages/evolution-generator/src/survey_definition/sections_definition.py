@@ -23,22 +23,22 @@ from pydantic import (
 
 from survey_definition import field_checks
 from survey_definition.row_checks import (
-    collect_language_columns,
+    collect_language_fields,
     raise_if_check_fails,
     read_booleans,
     strip_blanks,
 )
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
     unique_field,
 )
-from survey_definition.survey_table import SurveyTable
 from survey_definition.validation_context import context_languages
 
 # Field names the Sections source must provide, even though several of them
 # (template, parent_section) may be blank on a given row — see SectionDefinition below
-# for which fields' *values* are actually mandatory. The title columns (one per survey
+# for which fields' *values* are actually mandatory. The title fields (one per survey
 # language) aren't listed: a missing one is reported by the rows that need a title.
 SECTION_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "section",
@@ -48,12 +48,12 @@ SECTION_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "abbreviation",
 )
 
-# The columns holding a true/false value (template may also hold a builtin template's
+# The fields holding a true/false value (template may also hold a builtin template's
 # name), read by as_boolean.
 _SECTION_BOOLEAN_FIELD_NAMES = ("in_nav", "template", "has_preload")
 
-# Prefix of the title columns: one per survey language, e.g. title_fr, title_en.
-SECTION_TITLE_COLUMN_PREFIX = "title_"
+# Prefix of the title fields: one per survey language, e.g. title_fr, title_en.
+SECTION_TITLE_FIELD_PREFIX = "title_"
 
 
 class SectionDefinition(BaseModel):
@@ -61,8 +61,8 @@ class SectionDefinition(BaseModel):
     One row of the Sections table: a survey section (page), validated on construction.
 
     Input: one row's fields, as keyword arguments or a dict (e.g.
-        `SectionDefinition(**row)`, one row of the "Sections" sheet). A blank or
-        whitespace-only cell is treated as an absent value.
+        `SectionDefinition(**row)`, one row of the Sections table). A blank or
+        whitespace-only value is treated as an absent value.
     Output: a validated instance if every per-row rule passes (see Attributes below
         for what's checked); otherwise raises `pydantic.ValidationError` naming every
         field that failed, not just the first.
@@ -89,7 +89,7 @@ class SectionDefinition(BaseModel):
         abbreviation: Short code for this section, e.g. "h_". Required; must end with
             an underscore and be unique across the table.
         title: Title shown for this section, by language, read from the `title_<language>`
-            columns (e.g. {"fr": "Accueil", "en": "Home"}). Only required, in every
+            fields (e.g. {"fr": "Accueil", "en": "Home"}). Only required, in every
             survey language, when `in_nav` is true.
         template: How this section is rendered. True means it has its own custom
             `template.tsx`, a str names a builtin template, and None uses the default
@@ -112,8 +112,8 @@ class SectionDefinition(BaseModel):
     # By default, Pydantic silently converts values to the declared type: the text "yes"
     # or "1" becomes True for a bool field, the text "5" becomes 5 for an int field.
     # strict=True turns that off: a value must already have exactly the declared type,
-    # otherwise it is reported as an error. A cell holding "yes" where a true/false
-    # value is expected is most likely a mistake in the spreadsheet, so we want to
+    # otherwise it is reported as an error. A field holding "yes" where a true/false
+    # value is expected is most likely a mistake in the survey definition, so we want to
     # point it out rather than guess what was meant. A TRUE written as text ("True"),
     # or turned into 1 by a spreadsheet, is clearly meant as true, though: the
     # before-validator reads those (see row_checks.as_boolean).
@@ -121,14 +121,14 @@ class SectionDefinition(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data: Any) -> Any:
-        """Treat a blank/whitespace-only cell as an absent key, read the true/false cells, and gather the title_<language> columns into `title`."""
+    def _prepare_fields(cls, data: Any) -> Any:
+        """Treat a blank/whitespace-only value as an absent key, read the true/false fields, and gather the title_<language> fields into `title`."""
         if not isinstance(data, dict):
             return data
-        return collect_language_columns(
+        return collect_language_fields(
             read_booleans(strip_blanks(data), _SECTION_BOOLEAN_FIELD_NAMES),
             "title",
-            SECTION_TITLE_COLUMN_PREFIX,
+            SECTION_TITLE_FIELD_PREFIX,
         )
 
     # No default: a blank value here is a genuinely missing required value.
@@ -211,21 +211,21 @@ class SectionDefinition(BaseModel):
 
 class Sections(SurveyTable[SectionDefinition]):
     """
-    The whole Sections sheet: a list of SectionDefinition that has passed every check,
+    The whole Sections table: a list of SectionDefinition that has passed every check,
     the ones on each row and the ones across rows (see its model validators).
 
     Input: a list (or tuple/set/frozenset) of rows, each either a raw dict (e.g. every
         row of the "Sections" sheet, as read from Excel) or an already-built
         SectionDefinition.
     Output: a validated instance — iterable, indexable, `len()`-able, one
-        SectionDefinition per row in source order — if the whole sheet passes every
+        SectionDefinition per row in source order — if the whole table passes every
         rule (each row's own rules, plus unique `section`/`abbreviation`, titles only
         in the survey languages and a valid `parent_section` across rows); otherwise
         raises `pydantic.ValidationError`. Its message lists every row problem,
         duplicate and title in another language at once; `parent_section` is only
         checked once those pass.
 
-    An instance only exists if the sheet is valid, so whatever holds one doesn't need
+    An instance only exists if the table is valid, so whatever holds one doesn't need
     to check it again. Build it from the rows as read from the source (dicts) or from
     SectionDefinition objects.
     """
@@ -242,16 +242,16 @@ class Sections(SurveyTable[SectionDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, SectionDefinition)) for row in rows):
-                sections, issues = collect_sheet_issues(
+                sections, issues = collect_table_issues(
                     rows=rows,
                     model=SectionDefinition,
                     table_name="Sections",
                     context=info.context,
-                    sheet_rules=[
+                    table_rules=[
                         unique_field("section"),
                         unique_field("abbreviation"),
                         fields_in_survey_languages(
-                            info, {"title": SECTION_TITLE_COLUMN_PREFIX}
+                            info, {"title": SECTION_TITLE_FIELD_PREFIX}
                         ),
                     ],
                 )

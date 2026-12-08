@@ -2,7 +2,7 @@
 # This file is licensed under the MIT License.
 # License text available at https://opensource.org/licenses/MIT
 
-# Note: Tests for survey_definition/sheet_checks.py: collect_sheet_issues and the sheet
+# Note: Tests for survey_definition/table_checks.py: collect_table_issues and the table
 # rules shared by every table (see test_sections_definition.py for the Sections ones).
 
 from types import SimpleNamespace
@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import pytest  # pyright: ignore[reportMissingImports]
 from pydantic import BaseModel, ValidationInfo, model_validator
 
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
     unique_field,
 )
@@ -25,21 +25,21 @@ class TestCollectSheetIssues:
 
     def test_parses_every_row_and_reports_row_errors_with_the_table_name(self):
         rows = [{"name": "a", "code": 1}, {"name": "b"}]
-        items, issues = collect_sheet_issues(rows, self._Item, "Items", [])
+        items, issues = collect_table_issues(rows, self._Item, "Items", [])
         assert [item.name for item in items] == ["a"]
         assert issues == [
             "Error in Items - Required field is missing in row 3. "
             "Missing fields: ['code']"
         ]
 
-    def test_runs_every_sheet_rule_on_the_rows_that_parsed(self):
+    def test_runs_every_table_rule_on_the_rows_that_parsed(self):
         rows = [
             {"name": "a", "code": 1},
             {"name": "a", "code": 2},
             {"name": "b", "code": 2},
             {"name": "c"},
         ]
-        _, issues = collect_sheet_issues(
+        _, issues = collect_table_issues(
             rows, self._Item, "Items", [unique_field("name"), unique_field("code")]
         )
         assert issues == [
@@ -61,11 +61,11 @@ class TestCollectSheetIssuesContext:
                     raise ValueError("above the limit")
                 return self
 
-        rows, issues = collect_sheet_issues(
+        rows, issues = collect_table_issues(
             rows=[{"value": 1}, {"value": 5}],
             model=Row,
             table_name="Rows",
-            sheet_rules=[],
+            table_rules=[],
             context={"limit": 3},
         )
         assert [row.value for row in rows] == [1]
@@ -93,13 +93,13 @@ class TestFieldsInSurveyLanguages:
         items = [self._Item(name={"fr": "a", "en": "b"}, name_one={"fr": "c"})]
         assert self._issues(items, {"languages": ("fr", "en")}) == []
 
-    def test_reports_every_column_in_another_language_once(self):
+    def test_reports_every_field_in_another_language_once(self):
         items = [
             self._Item(name={"fr": "a", "fe": "b"}),
             self._Item(name={"fe": "c"}, name_one={"es": "d"}),
         ]
         assert self._issues(items, {"languages": ("fr", "en")}) == [
-            "Error in Items - Unexpected columns: ['name::fe', 'name_one::es']. "
+            "Error in Items - Unexpected fields: ['name::fe', 'name_one::es']. "
             "The survey languages are ['fr', 'en']."
         ]
 

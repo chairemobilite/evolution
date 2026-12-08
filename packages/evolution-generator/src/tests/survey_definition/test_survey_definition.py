@@ -123,7 +123,7 @@ class TestSurveyDefinitionLanguages:
 
     def test_reports_a_title_in_a_language_that_is_not_a_survey_language(self):
         assert self._issues(languages=["fr"], sections=[self._section()]) == [
-            "Error in Sections - Unexpected columns: ['title_en']. "
+            "Error in Sections - Unexpected fields: ['title_en']. "
             "The survey languages are ['fr']."
         ]
 

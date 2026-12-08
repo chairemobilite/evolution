@@ -32,7 +32,7 @@ class TestChoiceDefinition:
         assert choice.conditional is None
         assert choice.hidden is False
 
-    def test_reads_the_sheet_column_names(self):
+    def test_reads_the_source_field_names(self):
         choice = ChoiceDefinition.model_validate(
             {
                 "choicesName": "yesNo",
@@ -273,7 +273,7 @@ class TestChoices:
             self._row("yesNo", value="no", **{"label::fe": "Non"}),
         ]
         assert self._issues(rows) == [
-            "Error in Choices - Unexpected columns: ['label::fe']. "
+            "Error in Choices - Unexpected fields: ['label::fe']. "
             "The survey languages are ['fr', 'en']."
         ]
 

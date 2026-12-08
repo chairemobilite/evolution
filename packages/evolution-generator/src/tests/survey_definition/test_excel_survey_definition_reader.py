@@ -160,7 +160,7 @@ def test_optional_table_still_requires_its_fields(tmp_path):
     reader = ExcelSurveyDefinitionReader(_save_workbook(tmp_path / "survey.xlsx"))
 
     with pytest.raises(
-        Exception, match="Missing expected header in Sections sheet: abbreviation"
+        Exception, match="Missing expected header in Sections table: abbreviation"
     ):
         reader.get_table("Sections", [*HEADERS, "abbreviation"], is_table_optional=True)
 
@@ -169,7 +169,7 @@ def test_missing_required_field_raises(tmp_path):
     reader = ExcelSurveyDefinitionReader(_save_workbook(tmp_path / "survey.xlsx"))
 
     with pytest.raises(
-        Exception, match="Missing expected header in Sections sheet: abbreviation"
+        Exception, match="Missing expected header in Sections table: abbreviation"
     ):
         reader.get_table("Sections", [*HEADERS, "abbreviation"])
 
@@ -179,12 +179,12 @@ def test_missing_required_field_raises(tmp_path):
     [
         pytest.param(
             ["section", "in nav"],
-            "Header has spaces in Sections sheet: 'in nav'",
+            "Header has spaces in Sections table: 'in nav'",
             id="header with spaces",
         ),
         pytest.param(
             ["section", "in nav", None, "Notes for translators"],
-            "Header has spaces in Sections sheet: 'in nav'",
+            "Header has spaces in Sections table: 'in nav'",
             id="header with spaces before an empty header",
         ),
         pytest.param(
