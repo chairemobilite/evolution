@@ -20,22 +20,22 @@ from pydantic import (
     model_validator,
 )
 
-from survey_definition.row_checks import collect_language_columns, strip_blanks
-from survey_definition.sheet_checks import (
-    collect_sheet_issues,
+from survey_definition.row_checks import collect_language_fields, strip_blanks
+from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import (
+    collect_table_issues,
     fields_in_survey_languages,
     label_one_fallback_warnings,
 )
-from survey_definition.survey_table import SurveyTable
 from survey_definition.validation_context import context_languages
 
-# Field names the Labels source must provide. The label columns (one per language)
+# Field names the Labels source must provide. The label fields (one per language)
 # aren't listed: a missing one is reported by the rows that need it.
 LABEL_REQUIRED_FIELD_NAMES: tuple[str, ...] = ("namespace", "key")
 
-# Prefixes of the translated columns: one per language, e.g. label::fr, label_one::en.
-LABEL_COLUMN_PREFIX = "label::"
-LABEL_ONE_COLUMN_PREFIX = "label_one::"
+# Prefixes of the translated fields: one per language, e.g. label::fr, label_one::en.
+LABEL_FIELD_PREFIX = "label::"
+LABEL_ONE_FIELD_PREFIX = "label_one::"
 
 
 class LabelDefinition(BaseModel):
@@ -43,8 +43,8 @@ class LabelDefinition(BaseModel):
     One row of the Labels table: a translation, validated on construction.
 
     Input: one row's fields, as keyword arguments or a dict (e.g.
-        `LabelDefinition(**row)`, one row of the "Labels" sheet). A blank or
-        whitespace-only cell is treated as an absent value.
+        `LabelDefinition(**row)`, one row of the Labels table). A blank or
+        whitespace-only value is treated as an absent value.
     Output: a validated instance if every rule passes (see Attributes below);
         otherwise raises `pydantic.ValidationError` naming every field that failed.
 
@@ -58,10 +58,10 @@ class LabelDefinition(BaseModel):
         namespace: Translation namespace of this label, i.e. the locales file it is
             written to (locales/<language>/<namespace>.yaml). Required.
         key: Key of this label in its namespace. Required.
-        label: The label by language, read from the `label::<language>` columns (e.g.
+        label: The label by language, read from the `label::<language>` fields (e.g.
             {"fr": "Bonjour", "en": "Hello"}). Required, in every survey language.
         label_one: The singular form of the label by language, read from the
-            `label_one::<language>` columns (written as `<key>_one`). Optional. When
+            `label_one::<language>` fields (written as `<key>_one`). Optional. When
             set in only some languages, the others fall back to `label` (e.g. the
             same French text for one or many), with a warning (see Labels.warnings).
     """
@@ -72,14 +72,14 @@ class LabelDefinition(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data: Any) -> Any:
-        """Treat a blank/whitespace-only cell as an absent key, and gather the label::<language> and label_one::<language> columns."""
+    def _prepare_fields(cls, data: Any) -> Any:
+        """Treat a blank/whitespace-only value as an absent key, and gather the label::<language> and label_one::<language> fields."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_columns(
-            strip_blanks(data), "label_one", LABEL_ONE_COLUMN_PREFIX
+        data = collect_language_fields(
+            strip_blanks(data), "label_one", LABEL_ONE_FIELD_PREFIX
         )
-        return collect_language_columns(data, "label", LABEL_COLUMN_PREFIX)
+        return collect_language_fields(data, "label", LABEL_FIELD_PREFIX)
 
     # No default: a blank value here is a genuinely missing required value.
     namespace: str
@@ -88,13 +88,13 @@ class LabelDefinition(BaseModel):
 
     label_one: dict[str, str] = {}
 
-    # An "after" validator: it checks label once the language columns are gathered.
+    # An "after" validator: it checks label once the language fields are gathered.
     @model_validator(mode="after")
     def _label_in_every_survey_language(self, info: ValidationInfo) -> Self:
         """Check that `label` is in every survey language."""
         languages = context_languages(info)
         issues = [
-            f"{LABEL_COLUMN_PREFIX}{language} is required"
+            f"{LABEL_FIELD_PREFIX}{language} is required"
             for language in languages
             if language not in self.label
         ]
@@ -105,7 +105,7 @@ class LabelDefinition(BaseModel):
 
 class Labels(SurveyTable[LabelDefinition]):
     """
-    The whole Labels sheet: a list of LabelDefinition that has passed every check.
+    The whole Labels table: a list of LabelDefinition that has passed every check.
 
     Input: a list (or tuple/set/frozenset) of rows, each either a raw dict (e.g. every
         row of the "Labels" sheet, as read from Excel) or an already-built
@@ -123,20 +123,20 @@ class Labels(SurveyTable[LabelDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, LabelDefinition)) for row in rows):
-                labels, issues = collect_sheet_issues(
+                labels, issues = collect_table_issues(
                     rows=rows,
                     model=LabelDefinition,
                     table_name="Labels",
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
-                    # (e.g. a label::fe typo), reported once for the sheet.
-                    sheet_rules=[
+                    # (e.g. a label::fe typo), reported once for the table.
+                    table_rules=[
                         fields_in_survey_languages(
                             info,
                             {
-                                "label": LABEL_COLUMN_PREFIX,
-                                "label_one": LABEL_ONE_COLUMN_PREFIX,
+                                "label": LABEL_FIELD_PREFIX,
+                                "label_one": LABEL_ONE_FIELD_PREFIX,
                             },
                         )
                     ],

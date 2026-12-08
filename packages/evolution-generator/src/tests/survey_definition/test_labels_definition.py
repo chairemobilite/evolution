@@ -45,21 +45,21 @@ class PartialLabelOneCase:
     """A Labels row with label_one in only some languages, and the label_one read."""
 
     description: str
-    label_one_columns: dict
+    label_one_fields: dict
     expected_label_one: dict[str, str]
 
 
 @dataclass(frozen=True)
 class LabelOneWarningCase:
-    """A Labels row's label_one columns, and the warnings expected about them."""
+    """A Labels row's label_one fields, and the warnings expected about them."""
 
     description: str
-    label_one_columns: dict
+    label_one_fields: dict
     expected_warnings: list[str]
 
 
 class TestLabelDefinition:
-    def test_gathers_the_label_columns_by_language(self):
+    def test_gathers_the_label_fields_by_language(self):
         label = LabelDefinition.model_validate(
             _row(**{"label_one::fr": "Un", "label_one::en": "One"}), context=CONTEXT
         )
@@ -72,7 +72,7 @@ class TestLabelDefinition:
         label = LabelDefinition.model_validate(_row(), context=CONTEXT)
         assert label.label_one == {}
 
-    def test_blank_label_one_columns_are_absent(self):
+    def test_blank_label_one_fields_are_absent(self):
         label = LabelDefinition.model_validate(
             _row(**{"label_one::fr": None, "label_one::en": "  "}), context=CONTEXT
         )
@@ -112,12 +112,12 @@ class TestLabels:
         [
             PartialLabelOneCase(
                 description="label_one missing in French",
-                label_one_columns={"label_one::fr": None, "label_one::en": "One"},
+                label_one_fields={"label_one::fr": None, "label_one::en": "One"},
                 expected_label_one={"en": "One"},
             ),
             PartialLabelOneCase(
                 description="label_one missing in English",
-                label_one_columns={"label_one::fr": "Un", "label_one::en": "  "},
+                label_one_fields={"label_one::fr": "Un", "label_one::en": "  "},
                 expected_label_one={"fr": "Un"},
             ),
         ],
@@ -127,7 +127,7 @@ class TestLabels:
         self, case: PartialLabelOneCase
     ):
         """E.g. the French text is the same for one or many: label is used instead."""
-        labels = _labels([_row(**case.label_one_columns)])
+        labels = _labels([_row(**case.label_one_fields)])
         assert labels[0].label_one == case.expected_label_one
 
     def test_reads_the_survey_languages_from_the_context(self):
@@ -157,7 +157,7 @@ class TestLabels:
             ),
         ]
         assert _issues(rows) == [
-            "Error in Labels - Unexpected columns: ['label::fe', 'label_one::es']. "
+            "Error in Labels - Unexpected fields: ['label::fe', 'label_one::es']. "
             "The survey languages are ['fr', 'en']."
         ]
 
@@ -166,19 +166,19 @@ class TestLabels:
         [
             LabelOneWarningCase(
                 description="label_one not set",
-                label_one_columns={},
+                label_one_fields={},
                 expected_warnings=[],
             ),
             LabelOneWarningCase(
                 description="label_one in every survey language",
-                label_one_columns={"label_one::fr": "Un", "label_one::en": "One"},
+                label_one_fields={"label_one::fr": "Un", "label_one::en": "One"},
                 expected_warnings=[],
             ),
             LabelOneWarningCase(
                 description="label_one missing in a survey language",
-                label_one_columns={"label_one::en": "One"},
+                label_one_fields={"label_one::en": "One"},
                 expected_warnings=[
-                    "Labels sheet, row 2: label_one is not set in "
+                    "Labels table, row 2: label_one is not set in "
                     "['label_one::fr'], so label is used instead for one."
                 ],
             ),
@@ -188,7 +188,7 @@ class TestLabels:
     def test_warns_about_label_one_missing_in_some_survey_languages(
         self, case: LabelOneWarningCase
     ):
-        labels = _labels([_row(**case.label_one_columns)])
+        labels = _labels([_row(**case.label_one_fields)])
         assert labels.warnings(CONTEXT["languages"]) == case.expected_warnings
 
     def test_reports_the_issues_of_every_row(self):

@@ -226,7 +226,7 @@ class TestCheckSurveyDefinitionIntegrityErrors:
             ok, messages = _check_integrity_errors(MOCKED_EXCEL_FILE)
             assert ok is False
             assert messages == [
-                "Error in Sections - Unexpected columns: ['title_en']. The survey "
+                "Error in Sections - Unexpected fields: ['title_en']. The survey "
                 "languages are ['fr']."
             ]
         finally:
@@ -238,7 +238,7 @@ class TestCheckSurveyDefinitionIntegrityErrors:
             ok, messages = _check_integrity_errors(MOCKED_EXCEL_FILE)
             assert ok is False
             assert messages == [
-                "Missing label::<language> columns in Widgets sheet: the survey "
+                "Missing label::<language> columns in Widgets table: the survey "
                 "languages are read from them, e.g. label::fr and label::en."
             ]
         finally:
@@ -349,7 +349,7 @@ class TestCheckSurveyDefinitionIntegrityWithWarnings:
             assert (ok, messages) == (True, [])
             assert len(warnings) == 1
             assert warnings[0].startswith(
-                "Widgets sheet, row 2: validation is not used by input_type 'Custom'"
+                "Widgets table, row 2: validation is not used by input_type 'Custom'"
             )
         finally:
             delete_file_if_exists(MOCKED_EXCEL_FILE)

@@ -561,7 +561,7 @@ class TestLoadSurveyDefinition:
         try:
             with pytest.raises(
                 Exception,
-                match="Missing expected header in Choices sheet: spreadChoicesName",
+                match="Missing expected header in Choices table: spreadChoicesName",
             ):
                 load_survey_definition(ExcelSurveyDefinitionReader(MOCKED_EXCEL_FILE))
         finally:
@@ -633,7 +633,7 @@ class TestLoadSurveyDefinition:
         try:
             with pytest.raises(
                 Exception,
-                match="Missing expected header in InputRange sheet: input_range_name",
+                match="Missing expected header in InputRange table: input_range_name",
             ):
                 load_survey_definition(ExcelSurveyDefinitionReader(MOCKED_EXCEL_FILE))
         finally:
@@ -723,7 +723,7 @@ class TestLoadSurveyDefinition:
         try:
             with pytest.raises(
                 Exception,
-                match="Missing expected header in Widgets sheet: question_name",
+                match="Missing expected header in Widgets table: question_name",
             ):
                 load_survey_definition(ExcelSurveyDefinitionReader(MOCKED_EXCEL_FILE))
         finally:

@@ -78,7 +78,7 @@ class TestInputRangeDefinition:
         assert input_range.unit == {"fr": "%", "en": "%"}
         assert input_range.input_color == "green-yellow-red"
 
-    def test_blank_optional_cells_are_absent(self):
+    def test_blank_optional_values_are_absent(self):
         input_range = _definition(
             _row(**{"unit::fr": "  ", "unit::en": None, "input_color": ""})
         )
@@ -90,12 +90,12 @@ class TestInputRangeDefinition:
         """Every cell of a CSV file is text."""
         assert _definition(_row(min_value=value, max_value="200")).min_value == expected
 
-    def test_a_number_in_a_label_or_unit_column_is_read_as_text(self):
+    def test_a_number_in_a_label_or_unit_field_is_read_as_text(self):
         """A spreadsheet stores a text like "1" as a number."""
         input_range = _definition(_row(**{"unit::fr": 1, "unit::en": 1}))
         assert input_range.unit == {"fr": "1", "en": "1"}
 
-    def test_reads_the_columns_of_the_survey_languages(self):
+    def test_reads_the_fields_of_the_survey_languages(self):
         input_range = InputRangeDefinition.model_validate(
             {
                 "input_range_name": "slider",
@@ -186,7 +186,7 @@ class TestInputRange:
 
     def test_reports_a_label_or_unit_in_another_language(self):
         assert _issues([_row(**{"label_min::fe": "Min", "label_max::es": "Max"})]) == [
-            "Error in InputRange - Unexpected columns: ['label_max::es', 'label_min::fe']. "
+            "Error in InputRange - Unexpected fields: ['label_max::es', 'label_min::fe']. "
             "The survey languages are ['fr', 'en']."
         ]
 

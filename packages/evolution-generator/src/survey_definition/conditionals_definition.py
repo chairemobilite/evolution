@@ -22,12 +22,12 @@ from pydantic import (
 
 from survey_definition import field_checks
 from survey_definition.row_checks import raise_if_check_fails, strip_blanks
-from survey_definition.sheet_checks import collect_sheet_issues
 from survey_definition.survey_table import SurveyTable
+from survey_definition.table_checks import collect_table_issues
 
 # Field names the Conditionals source must provide, even though logical_operator and
 # parentheses may be blank on a given row. value_when_hidden is left out: unlike those
-# two, its column doesn't need to exist at all in a sheet that never overrides it.
+# two, its field doesn't need to exist at all in a table that never overrides it.
 CONDITIONAL_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "conditional_name",
     "logical_operator",
@@ -43,8 +43,8 @@ class ConditionalDefinition(BaseModel):
     One row of the Conditionals table: one term of a conditional's logical expression,
     validated on construction.
 
-    Input: one row's fields, e.g. `ConditionalDefinition(**row)`. A blank cell is
-        treated as an absent value.
+    Input: one row's fields, e.g. `ConditionalDefinition(**row)`. A blank value is
+        treated as absent.
 
     Output: a validated instance if every per-row rule passes; otherwise raises
         `pydantic.ValidationError` naming every field that failed, not just the first.
@@ -80,8 +80,8 @@ class ConditionalDefinition(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _prepare_cells(cls, data) -> object:
-        """Treat a blank/whitespace-only cell as an absent key, not a genuinely blank value."""
+    def _prepare_fields(cls, data) -> object:
+        """Treat a blank/whitespace-only value as an absent key, not a genuinely blank value."""
         return strip_blanks(data) if isinstance(data, dict) else data
 
     # Literal fields need no field_validator: Pydantic rejects any other value itself,
@@ -142,7 +142,7 @@ class ConditionalDefinition(BaseModel):
 
 class Conditionals(SurveyTable[ConditionalDefinition]):
     """
-    The whole Conditionals sheet: a list of ConditionalDefinition that has passed every
+    The whole Conditionals table: a list of ConditionalDefinition that has passed every
     check, the ones on each row and the ones across rows of the same conditional_name
     (see its model validators).
 
@@ -150,11 +150,11 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
         row of the "Conditionals" sheet, as read from Excel) or an already-built
         ConditionalDefinition.
     Output: a validated instance — iterable, indexable, `len()`-able, one
-        ConditionalDefinition per row in source order — if the whole sheet passes every
+        ConditionalDefinition per row in source order — if the whole table passes every
         rule; otherwise raises `pydantic.ValidationError`. Its message lists every row
         problem at once; the grouped rules below are only checked once those pass.
 
-    An instance only exists if the sheet is valid, so whatever holds one doesn't need
+    An instance only exists if the table is valid, so whatever holds one doesn't need
     to check it again. Build it from the rows as read from the source (dicts) or from
     ConditionalDefinition objects.
     """
@@ -167,12 +167,12 @@ class Conditionals(SurveyTable[ConditionalDefinition]):
         if isinstance(rows, (list, tuple, set, frozenset)):
             rows = list(rows)
             if all(isinstance(row, (dict, ConditionalDefinition)) for row in rows):
-                conditionals, issues = collect_sheet_issues(
+                conditionals, issues = collect_table_issues(
                     rows=rows,
                     model=ConditionalDefinition,
                     table_name="Conditionals",
                     context=info.context,
-                    sheet_rules=[],
+                    table_rules=[],
                 )
                 if issues:
                     raise ValueError("\n".join(issues))

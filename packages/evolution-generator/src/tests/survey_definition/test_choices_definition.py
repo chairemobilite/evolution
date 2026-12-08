@@ -32,7 +32,7 @@ class TestChoiceDefinition:
         assert choice.conditional is None
         assert choice.hidden is False
 
-    def test_reads_the_sheet_column_names(self):
+    def test_reads_the_source_field_names(self):
         choice = ChoiceDefinition.model_validate(
             {
                 "choicesName": "yesNo",
@@ -266,7 +266,7 @@ class TestChoices:
         choices = self._choices([self._row("yesNo", **{"label_one::fr": "Oui!"})])
         assert choices[0].label_one == {"fr": "Oui!"}
         assert choices.warnings(CONTEXT["languages"]) == [
-            "Choices sheet, row 2: label_one is not set in ['label_one::en'], "
+            "Choices table, row 2: label_one is not set in ['label_one::en'], "
             "so label is used instead for one."
         ]
 
@@ -284,7 +284,7 @@ class TestChoices:
             self._row("yesNo", value="no", **{"label::fe": "Non"}),
         ]
         assert self._issues(rows) == [
-            "Error in Choices - Unexpected columns: ['label::fe']. "
+            "Error in Choices - Unexpected fields: ['label::fe']. "
             "The survey languages are ['fr', 'en']."
         ]
 
