@@ -84,5 +84,6 @@
 
     "S_M_Mode": "Segment mode is missing",
     "S_M_HasNextMode": "Segment hasNextMode is missing",
-    "S_M_DriverType": "The driver of the car passenger segment is missing"
+    "S_M_DriverType": "The driver of the car passenger segment is missing",
+    "S_I_DriverUuid": "The driver of the segment is not another member of the household"
 }

@@ -84,5 +84,40 @@ export const segmentAuditChecks: { [errorCode: string]: SegmentAuditCheckFunctio
             message: 'Segment driver type is missing',
             ignore: false
         };
+    },
+
+    /**
+     * Check if a car passenger segment driven by a household member points to
+     * another member of the household. The segmentDriver widget offers the other
+     * potential drivers of the household, so the driver uuid must be set, must not
+     * be the passenger and must be one of the household members.
+     * Without a household, only a missing driver uuid is reported.
+     * @param context - SegmentAuditCheckContext
+     * @returns AuditForObject
+     */
+    S_I_DriverUuid: (context: SegmentAuditCheckContext): AuditForObject | undefined => {
+        const { segment, person, household } = context;
+
+        if (segment.driverType !== 'householdMember') {
+            return undefined;
+        }
+        const driverUuid = segment.driverUuid;
+        const isOtherHouseholdMember =
+            !_isBlank(driverUuid) &&
+            driverUuid !== person._uuid &&
+            (household === undefined || (household.members ?? []).some((member) => member._uuid === driverUuid));
+        if (isOtherHouseholdMember) {
+            return undefined;
+        }
+
+        return {
+            objectType: 'segment',
+            objectUuid: segment._uuid!,
+            errorCode: 'S_I_DriverUuid',
+            version: 1,
+            level: 'error',
+            message: 'Segment driver is not another member of the household',
+            ignore: false
+        };
     }
 };
