@@ -5,7 +5,7 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { Person } from 'evolution-common/lib/services/baseObjects/Person';
 import type { Journey } from 'evolution-common/lib/services/baseObjects/Journey';
@@ -24,7 +24,7 @@ jest.mock('../../../../assets/images/admin/steering-wheel-solid.svg', () => 'ste
 
 jest.mock('../../../../services/surveyObjectDecorators/VisitedPlaceDecorator', () => ({
     VisitedPlaceDecorator: jest.fn().mockImplementation(() => ({
-        getDescription: () => 'visited place'
+        getActivityLabel: () => 'visited place'
     }))
 }));
 
@@ -36,7 +36,9 @@ jest.mock('../../AuditDisplay', () => ({
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
-        t: (key: string, defaultValue?: string) => defaultValue ?? key
+        // The second argument is either a default value or translation options
+        t: (key: string, defaultValueOrOptions?: string | object) =>
+            typeof defaultValueOrOptions === 'string' ? defaultValueOrOptions : key
     })
 }));
 
@@ -87,7 +89,8 @@ const journey = {
         createTrip({
             startPlace: { endTime: 100 },
             endPlace: { startTime: 200 },
-            segments: [{ _uuid: segmentUuid, mode: 'walk' }]
+            // A bus line, so that the only segment of the trip has details and a box of its own
+            segments: [{ _uuid: segmentUuid, mode: 'transitBus', busLines: ['24'] }]
         })
     ]
 } as unknown as Journey;
@@ -223,14 +226,6 @@ describe('PersonPanel car passenger driver', () => {
             expected: 'interviewStats.labels.segment.driverType: colleague',
             title: undefined,
             shown: undefined
-        },
-        {
-            description: 'missing driver type stays unknown',
-            segment: {},
-            personIndexByUuid: {},
-            expected: 'interviewStats.labels.segment.driverType: ?',
-            title: undefined,
-            shown: undefined
         }
     ])('$description', ({ segment, personIndexByUuid, expected, title, shown }) => {
         renderPassenger(segment, personIndexByUuid as { [personUuid: string]: number });
@@ -241,6 +236,12 @@ describe('PersonPanel car passenger driver', () => {
         } else {
             expect(screen.getByTitle(title)).toHaveTextContent(shown);
         }
+    });
+
+    test('missing driver type is not shown', () => {
+        renderPassenger({}, {});
+
+        expect(document.body.textContent).not.toContain('interviewStats.labels.segment.driverType');
     });
 });
 
@@ -261,7 +262,7 @@ describe('PersonPanel visited place times', () => {
             />
         );
 
-        expect(getByText(/\(1h\)/)).toBeTruthy();
+        expect(getByText(/– 1 interviewStats.labels.hourAbbr/)).toBeTruthy();
     });
 });
 
@@ -271,6 +272,9 @@ describe('PersonPanel trip bird distance and speed', () => {
         properties: {},
         geometry: { type: 'Point', coordinates: [-73.6, latitude] }
     });
+    // The translation mock returns the keys
+    const tripLabel = 'interviewStats.labels.tripShortLabel';
+    const minuteUnit = 'interviewStats.labels.minuteAbbr';
     const originGeography = pointAt(45.5);
     const destinationGeography = pointAt(45.51);
 
@@ -279,9 +283,9 @@ describe('PersonPanel trip bird distance and speed', () => {
             description: 'both geographies and a duration',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { startTime: 4200, geography: destinationGeography },
-            expectedText: '1. 1:001:10 (10 min) • 1112 m • 6.7 km/h',
+            expectedText: `${tripLabel}10 ${minuteUnit} • 1.1 km • 6.7 km/h`,
             expectedHoverTexts: [
-                ['1112 m', 'interviewStats.labels.trip.birdDistance'],
+                ['1.1 km', 'interviewStats.labels.trip.birdDistance'],
                 ['6.7 km/h', 'interviewStats.labels.trip.birdSpeed']
             ]
         },
@@ -289,9 +293,9 @@ describe('PersonPanel trip bird distance and speed', () => {
             description: 'a distance in a duration of 0 has an infinite speed',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { startTime: 3600, geography: destinationGeography },
-            expectedText: '1. 1:001:00 (0 min) • 1112 m • ∞ km/h',
+            expectedText: `${tripLabel}0 ${minuteUnit} • 1.1 km • ∞ km/h`,
             expectedHoverTexts: [
-                ['1112 m', 'interviewStats.labels.trip.birdDistance'],
+                ['1.1 km', 'interviewStats.labels.trip.birdDistance'],
                 ['∞ km/h', 'interviewStats.labels.trip.birdSpeed']
             ]
         },
@@ -299,14 +303,14 @@ describe('PersonPanel trip bird distance and speed', () => {
             description: 'no distance in a duration of 0 has no speed',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { startTime: 3600, geography: originGeography },
-            expectedText: '1. 1:001:00 (0 min) • 0 m',
+            expectedText: `${tripLabel}0 ${minuteUnit} • 0 m`,
             expectedHoverTexts: [['0 m', 'interviewStats.labels.trip.birdDistance']]
         },
         {
             description: 'no distance in a duration has a speed of 0',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { startTime: 4200, geography: originGeography },
-            expectedText: '1. 1:001:10 (10 min) • 0 m • 0 km/h',
+            expectedText: `${tripLabel}10 ${minuteUnit} • 0 m • 0 km/h`,
             expectedHoverTexts: [
                 ['0 m', 'interviewStats.labels.trip.birdDistance'],
                 ['0 km/h', 'interviewStats.labels.trip.birdSpeed']
@@ -316,14 +320,14 @@ describe('PersonPanel trip bird distance and speed', () => {
             description: 'no arrival time has no speed',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { geography: destinationGeography },
-            expectedText: '1. 1:00? • 1112 m',
-            expectedHoverTexts: [['1112 m', 'interviewStats.labels.trip.birdDistance']]
+            expectedText: `${tripLabel}1.1 km`,
+            expectedHoverTexts: [['1.1 km', 'interviewStats.labels.trip.birdDistance']]
         },
         {
             description: 'a missing geography has no distance nor speed',
             startPlace: { endTime: 3600, geography: originGeography },
             endPlace: { startTime: 4200 },
-            expectedText: '1. 1:001:10 (10 min)',
+            expectedText: `${tripLabel}10 ${minuteUnit}`,
             expectedHoverTexts: []
         }
     ])('$description', ({ startPlace, endPlace, expectedText, expectedHoverTexts }) => {
@@ -355,6 +359,151 @@ describe('PersonPanel trip bird distance and speed', () => {
     });
 });
 
+describe('PersonPanel visited place line', () => {
+    test('shows the label, times, activity icon and duration, then the name and the searched text', () => {
+        const visitedPlace = {
+            _uuid: 'place-1',
+            activity: 'workUsual',
+            startTime: 8 * 3600,
+            endTime: 16 * 3600 + 25 * 60,
+            name: 'ARTM',
+            geography: {
+                type: 'Feature',
+                geometry: { type: 'Point', coordinates: [0, 0] },
+                properties: { geocodingQueryString: 'artm montreal' }
+            }
+        };
+
+        const { container } = render(
+            <PersonPanel
+                person={person}
+                journey={{ ...journey, visitedPlaces: [visitedPlace] } as unknown as Journey}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        const placeLine = container.querySelector('.admin__journey-item')!;
+        expect(placeLine.querySelector('.admin__journey-item__label')!.textContent).toEqual(
+            'interviewStats.labels.visitedPlaceShortLabel'
+        );
+        expect(
+            Array.from(placeLine.querySelectorAll('.admin__journey-item__times span')).map((time) => time.textContent)
+        ).toEqual(['8:00', '16:25']);
+        expect(placeLine.querySelector('img')!.getAttribute('src')).toEqual('/dist/icons/activities/work/briefcase.svg');
+        const [title, details] = Array.from(placeLine.querySelector('.admin__journey-item__text')!.children);
+        expect(title.textContent).toEqual(
+            'visited place – 8 interviewStats.labels.hourAbbr 25 interviewStats.labels.minuteAbbr'
+        );
+        expect(Array.from(details.querySelectorAll('._widget')).map((detail) => detail.textContent)).toEqual([
+            'ARTM',
+            '"artm montreal"'
+        ]);
+    });
+});
+
+describe('PersonPanel segment line', () => {
+    const otherSegmentUuid = '99999999-9999-4999-8999-999999999999';
+
+    test.each([
+        {
+            description: 'the icon and the mode, then the answers',
+            segment: { mode: 'transitBus' as const, busLines: ['24'] },
+            expectedIcons: ['/dist/icons/modes/bus/bus_city.svg'],
+            expectedText: 'segments:mode:short:transitBus (interviewStats.labels.segment.busLines: 24)'
+        },
+        {
+            description: 'a car driver without occupancy nor parking answers has the mode only',
+            segment: { mode: 'carDriver' as const },
+            expectedIcons: ['/dist/icons/modes/car/car_driver_without_passenger.svg'],
+            expectedText: 'segments:mode:short:carDriver '
+        },
+        {
+            description: 'a car driver with the occupancy only',
+            segment: { mode: 'carDriver' as const, vehicleOccupancy: { status: 'answered' as const, value: 2 } },
+            expectedIcons: ['/dist/icons/modes/car/car_driver_without_passenger.svg'],
+            expectedText: 'segments:mode:short:carDriver (interviewStats.labels.segment.vehicleOccupancy: 2)'
+        },
+        {
+            description: 'a bus without lines has the mode only',
+            segment: { mode: 'transitBus' as const, busLines: [] },
+            expectedIcons: ['/dist/icons/modes/bus/bus_city.svg'],
+            expectedText: 'segments:mode:short:transitBus '
+        },
+        {
+            description: 'a segment without mode has ? and no icon',
+            segment: {},
+            expectedIcons: [],
+            expectedText: '? '
+        }
+    ])('$description', ({ segment, expectedIcons, expectedText }) => {
+        render(
+            <PersonPanel
+                person={person}
+                journey={
+                    {
+                        ...journey,
+                        trips: [
+                            createTrip({
+                                startPlace: { endTime: 100 },
+                                endPlace: { startTime: 200 },
+                                segments: [{ _uuid: segmentUuid, ...segment } as Partial<Segment>]
+                            })
+                        ]
+                    } as unknown as Journey
+                }
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        // The SurveyObjectBox mock renders only its children: the segment line is rendered from its props.
+        const segmentBoxProps = mockSurveyObjectBox.mock.calls.find(
+            ([props]) => props.objectType === 'segment' && props.objectUuid === segmentUuid
+        )![0];
+        const { container } = render(<>{segmentBoxProps.children}</>);
+        const segmentLine = container.firstElementChild!;
+        expect(segmentLine.textContent).toEqual(expectedText);
+        expect(Array.from(segmentLine.querySelectorAll('img')).map((icon) => icon.getAttribute('src'))).toEqual(
+            expectedIcons
+        );
+    });
+
+    test('each segment of a multimodal trip has its line', () => {
+        render(
+            <PersonPanel
+                person={person}
+                journey={
+                    {
+                        ...journey,
+                        trips: [
+                            createTrip({
+                                startPlace: { endTime: 100 },
+                                endPlace: { startTime: 200 },
+                                segments: [
+                                    { _uuid: segmentUuid, mode: 'walk' },
+                                    { _uuid: otherSegmentUuid, mode: 'transitBus' }
+                                ]
+                            })
+                        ]
+                    } as unknown as Journey
+                }
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        const segmentBoxUuids = mockSurveyObjectBox.mock.calls
+            .map(([props]) => props)
+            .filter((props) => props.objectType === 'segment')
+            .map((props) => props.objectUuid);
+        expect(segmentBoxUuids).toEqual([segmentUuid, otherSegmentUuid]);
+    });
+});
+
 describe('PersonPanel visited place lastAction', () => {
     test.each(['shortcut', 'findPlace'])('from geography (%s)', (lastAction) => {
         const visitedPlace = {
@@ -381,8 +530,7 @@ describe('PersonPanel visited place lastAction', () => {
             />
         );
 
-        expect(screen.getByText(/interviewStats.labels.lastAction/)).toBeInTheDocument();
-        expect(screen.getByText(lastAction)).toBeInTheDocument();
+        expect(screen.getByTitle('interviewStats.labels.lastAction')).toHaveTextContent(lastAction);
     });
 
     test('does not show lastAction when it is missing', () => {
@@ -401,7 +549,7 @@ describe('PersonPanel visited place lastAction', () => {
             />
         );
 
-        expect(screen.queryByText(/interviewStats.labels.lastAction/)).not.toBeInTheDocument();
+        expect(screen.queryByTitle('interviewStats.labels.lastAction')).not.toBeInTheDocument();
     });
 });
 
@@ -476,6 +624,138 @@ describe('PersonPanel journey box', () => {
             ([props]) => props.objectType === 'journey' && props.objectUuid === journeyUuid
         );
         expect(journeyBoxRendered).toBe(expectedRendered);
+    });
+});
+
+describe('PersonPanel journey order', () => {
+    test('shows each trip after the visited place it starts from, then trips from an unknown place', () => {
+        const visitedPlaces = ['place-1', 'place-2', 'place-3'].map((_uuid) => ({ _uuid }) as VisitedPlace);
+        const tripBetween = (tripId: string, startPlace: VisitedPlace, endPlace: VisitedPlace) => {
+            const trip = new Trip({ _uuid: tripId }, new SurveyObjectsRegistry());
+            trip.startPlace = startPlace;
+            trip.endPlace = endPlace;
+            return trip;
+        };
+        const unknownPlace = { _uuid: 'unknown-place' } as VisitedPlace;
+        const firstTripUuid = '11111111-1111-4111-8111-111111111111';
+        const secondTripUuid = '22222222-2222-4222-8222-222222222222';
+        const tripFromUnknownPlaceUuid = '33333333-3333-4333-8333-333333333333';
+
+        render(
+            <PersonPanel
+                person={person}
+                journey={
+                    {
+                        _uuid: journeyUuid,
+                        visitedPlaces,
+                        // Not in the order of the places, to check that they are placed by their start place
+                        trips: [
+                            tripBetween(secondTripUuid, visitedPlaces[1], visitedPlaces[2]),
+                            tripBetween(tripFromUnknownPlaceUuid, unknownPlace, visitedPlaces[0]),
+                            tripBetween(firstTripUuid, visitedPlaces[0], visitedPlaces[1])
+                        ]
+                    } as unknown as Journey
+                }
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+            />
+        );
+
+        const renderedJourneyItems = mockSurveyObjectBox.mock.calls
+            .map(([props]) => props)
+            .filter((props) => props.objectType === 'visitedPlace' || props.objectType === 'trip')
+            .map((props) => props.objectUuid);
+        expect(renderedJourneyItems).toEqual([
+            'place-1',
+            firstTripUuid,
+            'place-2',
+            secondTripUuid,
+            'place-3',
+            tripFromUnknownPlaceUuid
+        ]);
+    });
+});
+
+describe('PersonPanel collapse', () => {
+    // The translation mock returns the keys
+    const collapseAllLabel = 'interviewStats.labels.collapseAllDetails';
+    const expandAllLabel = 'interviewStats.labels.expandAllDetails';
+    const otherSegmentUuid = '99999999-9999-4999-8999-999999999999';
+    const placeWithName = { _uuid: placeUuid, startTime: 0, endTime: 100, name: 'ARTM' };
+    const journeyWithDetails = {
+        _uuid: journeyUuid,
+        visitedPlaces: [placeWithName],
+        trips: [
+            createTrip({
+                startPlace: placeWithName,
+                endPlace: { startTime: 200 },
+                segments: [
+                    { _uuid: segmentUuid, mode: 'walk' },
+                    { _uuid: otherSegmentUuid, mode: 'transitBus' }
+                ]
+            })
+        ]
+    } as unknown as Journey;
+    const auditsByObject = { segments: { [otherSegmentUuid]: [auditFor('segment', otherSegmentUuid, 'S_M_Mode')] } };
+
+    const renderJourney = (journeyToRender: Journey) =>
+        render(
+            <PersonPanel
+                person={person}
+                journey={journeyToRender}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+                auditsByObject={auditsByObject}
+            />
+        );
+    const renderedSegmentBoxUuids = () =>
+        mockSurveyObjectBox.mock.calls
+            .map(([props]) => props)
+            .filter((props) => props.objectType === 'segment')
+            .map((props) => props.objectUuid);
+
+    test('the chevron of a visited place hides and shows its details', () => {
+        renderJourney(journeyWithDetails);
+
+        fireEvent.click(screen.getByTitle('interviewStats.labels.collapseDetails'));
+        expect(screen.queryByText('ARTM')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByTitle('interviewStats.labels.expandDetails'));
+        expect(screen.getByText('ARTM')).toBeInTheDocument();
+    });
+
+    test('collapse all hides the place details and the segments without audits, expand all shows them', () => {
+        renderJourney(journeyWithDetails);
+        expect(renderedSegmentBoxUuids()).toEqual([segmentUuid, otherSegmentUuid]);
+
+        mockSurveyObjectBox.mockClear();
+        fireEvent.click(screen.getByText(collapseAllLabel));
+        expect(screen.queryByText('ARTM')).not.toBeInTheDocument();
+        expect(renderedSegmentBoxUuids()).toEqual([otherSegmentUuid]);
+
+        mockSurveyObjectBox.mockClear();
+        fireEvent.click(screen.getByText(expandAllLabel));
+        expect(screen.getByText('ARTM')).toBeInTheDocument();
+        expect(renderedSegmentBoxUuids()).toEqual([segmentUuid, otherSegmentUuid]);
+    });
+
+    test('a journey without details to collapse has no collapse button', () => {
+        renderJourney({
+            _uuid: journeyUuid,
+            visitedPlaces: [{ _uuid: placeUuid, startTime: 0, endTime: 100 }],
+            trips: [
+                createTrip({
+                    startPlace: { _uuid: placeUuid, endTime: 100 },
+                    endPlace: { startTime: 200 },
+                    segments: [{ _uuid: otherSegmentUuid, mode: 'transitBus' }]
+                })
+            ]
+        } as unknown as Journey);
+
+        expect(screen.queryByText(collapseAllLabel)).not.toBeInTheDocument();
+        expect(screen.queryByTitle('interviewStats.labels.collapseDetails')).not.toBeInTheDocument();
     });
 });
 
