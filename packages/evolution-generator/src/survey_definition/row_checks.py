@@ -10,7 +10,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-# The texts a true/false cell may hold, in any case and with surrounding spaces ignored,
+# The texts a true/false field may hold, in any case and with surrounding spaces ignored,
 # e.g. a cell formatted as text, or a file converted to CSV along the way.
 _BOOLEAN_BY_TEXT = {"true": True, "false": False, "1": True, "0": False}
 
@@ -83,9 +83,9 @@ def strip_blanks(row: dict) -> dict:
     }
 
 
-def collect_language_columns(row: dict, field_name: str, column_prefix: str) -> dict:
+def collect_language_fields(row: dict, field_name: str, field_prefix: str) -> dict:
     """
-    Move every `<column_prefix><language>` key of `row` into one dict under `field_name`,
+    Move every `<field_prefix><language>` key of `row` into one dict under `field_name`,
     keyed by language, e.g. {"title_fr": "Accueil", "title_en": "Home"} becomes
     {"title": {"fr": "Accueil", "en": "Home"}}.
 
@@ -93,15 +93,15 @@ def collect_language_columns(row: dict, field_name: str, column_prefix: str) -> 
     languages must be present is checked by the table, from the survey languages in
     its validation context (see validation_context.py). A
     number is turned into text, since a spreadsheet stores a text like "1" as a
-    number. Call it after strip_blanks, so a blank cell is left out.
+    number. Call it after strip_blanks, so a blank value is left out.
     """
     collected = {}
     rest = {}
     for key, value in row.items():
-        if isinstance(key, str) and key.startswith(column_prefix):
+        if isinstance(key, str) and key.startswith(field_prefix):
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 value = str(value)
-            collected[key.removeprefix(column_prefix)] = value
+            collected[key.removeprefix(field_prefix)] = value
         else:
             rest[key] = value
     if collected:
@@ -111,7 +111,7 @@ def collect_language_columns(row: dict, field_name: str, column_prefix: str) -> 
 
 def as_boolean(value: Any) -> Any:
     """
-    The true/false value of a cell: TRUE/FALSE written as text (e.g. 'True', in any
+    The true/false value of a field: TRUE/FALSE written as text (e.g. 'True', in any
     case), and 1/0 (as a number or a text, a spreadsheet sometimes turns TRUE/FALSE into
     them), are read as true and false; any other value (e.g. 'yes') is kept as is, so it
     is still reported as an invalid boolean.

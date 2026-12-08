@@ -35,7 +35,7 @@ from survey_definition.survey_table import SurveyTable
 from survey_definition.widgets_definition import Widgets
 
 # A language code: two lowercase letters, optionally followed by a region, e.g. 'fr' or
-# 'en-CA'. It names the translated columns (title_fr) and the locales folders (locales/fr).
+# 'en-CA'. It names the translated fields (title_fr) and the locales folders (locales/fr).
 _LANGUAGE_CODE_PATTERN = re.compile(r"[a-z]{2}(-[A-Z]{2})?")
 
 
@@ -175,9 +175,9 @@ class SurveyDefinition(BaseModel):
         """
         Validate the Widgets table, giving it what its rows name in the other tables.
 
-        A widget row names things defined in other sheets: its section, conditional,
+        A widget row names things defined in other tables: its section, conditional,
         choices list (and a value of it, custom_choice) and input range. The Widgets
-        table can't see those sheets by itself, so this collects their names from the
+        table can't see those tables by itself, so this collects their names from the
         tables already built and passes them in the validation context, where the
         rows read them (see WidgetDefinition._other_table_issues).
         """

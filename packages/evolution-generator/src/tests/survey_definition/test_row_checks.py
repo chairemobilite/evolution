@@ -10,7 +10,7 @@ from pydantic import BaseModel, ValidationError, model_validator
 
 from survey_definition.row_checks import (
     as_boolean,
-    collect_language_columns,
+    collect_language_fields,
     raise_if_check_fails,
     read_whole_numbers,
     strip_blanks,
@@ -186,24 +186,24 @@ class TestFormatPydanticErrors:
 
 
 class TestCollectLanguageColumns:
-    def test_gathers_the_columns_of_every_language_into_one_dict(self):
+    def test_gathers_the_fields_of_every_language_into_one_dict(self):
         row = {"section": "home", "title_fr": "Accueil", "title_es": "Inicio"}
-        assert collect_language_columns(row, "title", "title_") == {
+        assert collect_language_fields(row, "title", "title_") == {
             "section": "home",
             "title": {"fr": "Accueil", "es": "Inicio"},
         }
 
     def test_reads_a_number_as_text_but_not_a_bool(self):
         row = {"title_fr": 1, "title_en": 2.5, "title_es": True}
-        assert collect_language_columns(row, "title", "title_")["title"] == {
+        assert collect_language_fields(row, "title", "title_")["title"] == {
             "fr": "1",
             "en": "2.5",
             "es": True,
         }
 
-    def test_leaves_a_row_without_such_columns_unchanged(self):
+    def test_leaves_a_row_without_such_fields_unchanged(self):
         row = {"section": "home"}
-        assert collect_language_columns(row, "title", "title_") == row
+        assert collect_language_fields(row, "title", "title_") == row
 
 
 class TestAsBoolean:

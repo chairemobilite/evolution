@@ -15,7 +15,7 @@ LANGUAGE_COLUMN_PREFIX = "label::"
 
 
 def is_empty_value(value: Any) -> bool:
-    """A cell with no value or only an empty/whitespace-only string, like row_checks.py's blanks."""
+    """A value that is None or only an empty/whitespace-only string, like row_checks.py's blanks."""
     return value is None or (isinstance(value, str) and not value.strip())
 
 
@@ -68,7 +68,7 @@ class SurveyDefinitionReader(ABC):
         )
         if not languages:
             raise Exception(
-                "Missing label::<language> columns in Widgets sheet: the survey languages "
+                "Missing label::<language> columns in Widgets table: the survey languages "
                 "are read from them, e.g. label::fr and label::en."
             )
         return languages
@@ -85,9 +85,9 @@ class SurveyDefinitionReader(ABC):
         # not a header, so it may have spaces.
         for header in takewhile(lambda header: not is_empty_value(header), headers):
             if isinstance(header, str) and " " in header:
-                raise Exception(f"Header has spaces in {table_name} sheet: {header!r}")
+                raise Exception(f"Header has spaces in {table_name} table: {header!r}")
         for expected in expected_headers:
             if expected not in headers:
                 raise Exception(
-                    f"Missing expected header in {table_name} sheet: {expected}"
+                    f"Missing expected header in {table_name} table: {expected}"
                 )
