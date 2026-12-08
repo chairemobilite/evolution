@@ -5,6 +5,7 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 
+import { _isBlank } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import type { AuditForObject } from 'evolution-common/lib/services/audits/types';
 import type { SegmentAuditCheckContext, SegmentAuditCheckFunction } from '../AuditCheckContexts';
 
@@ -52,6 +53,35 @@ export const segmentAuditChecks: { [errorCode: string]: SegmentAuditCheckFunctio
             version: 1,
             level: 'error',
             message: 'Segment hasNextMode is missing',
+            ignore: false
+        };
+    },
+
+    /**
+     * Check if the driver of a car passenger segment is missing. The questionnaire
+     * requires this answer for every car passenger segment, except when the trip
+     * ends at a work on the road place, where the question is not asked (see the
+     * conditional of the segmentDriver widget in evolution-common).
+     * @param context - SegmentAuditCheckContext
+     * @returns AuditForObject
+     */
+    S_M_DriverType: (context: SegmentAuditCheckContext): AuditForObject | undefined => {
+        const { segment, trip } = context;
+
+        if (segment.mode !== 'carPassenger' || trip.endPlace?.activity === 'workOnTheRoad') {
+            return undefined;
+        }
+        if (!_isBlank(segment.driverType)) {
+            return undefined;
+        }
+
+        return {
+            objectType: 'segment',
+            objectUuid: segment._uuid!,
+            errorCode: 'S_M_DriverType',
+            version: 1,
+            level: 'error',
+            message: 'Segment driver type is missing',
             ignore: false
         };
     }
