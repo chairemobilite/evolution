@@ -4,7 +4,7 @@
  * This file is licensed under the MIT License.
  * License text available at https://opensource.org/licenses/MIT
  */
-import React, { JSX } from 'react';
+import React, { JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -14,7 +14,9 @@ import {
     faBus,
     faIdCard,
     faCarSide,
-    faBicycle
+    faBicycle,
+    faChevronDown,
+    faChevronRight
 } from '@fortawesome/free-solid-svg-icons';
 import { _isBlank } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import { secondsSinceMidnightToTimeStr, toXXhrYYminZZsec } from 'chaire-lib-common/lib/utils/DateTimeUtils';
@@ -161,6 +163,25 @@ export const PersonPanel = ({
     const journeyUuid = journey?._uuid;
     const personUuid = person._uuid;
 
+    // Visited places and trips whose details the reviewer collapsed, by uuid
+    const [collapsedItemUuids, setCollapsedItemUuids] = useState<ReadonlySet<string>>(new Set());
+    // Visited places and trips that have details to collapse, filled while the items are built
+    const collapsibleItemUuids: string[] = [];
+    const collapseToggleOf = (itemUuid: string) => {
+        collapsibleItemUuids.push(itemUuid);
+        return {
+            isCollapsed: collapsedItemUuids.has(itemUuid),
+            onToggle: () =>
+                setCollapsedItemUuids((previous) => {
+                    const next = new Set(previous);
+                    if (!next.delete(itemUuid)) {
+                        next.add(itemUuid);
+                    }
+                    return next;
+                })
+        };
+    };
+
     const reviewDecisionStatusByObject = useReviewDecisionStatusByObject();
     const personStatusForDisplay = getInheritedStatusForDisplay(reviewDecisionStatusByObject, {
         objectType: 'person',
@@ -190,6 +211,7 @@ export const PersonPanel = ({
         const activityLabel = visitedPlaceDecorator.getActivityLabel();
         const arrivalTime = visitedPlace.startTime;
         const departureTime = visitedPlace.endTime;
+        const hasDetails = [visitedPlace.name, geocodingQueryString, lastAction].some((detail) => !_isBlank(detail));
         const visitedPlaceLabel = (
             <JourneyItemLine
                 label={t('interviewStats.labels.visitedPlaceShortLabel', { number: i + 1 })}
@@ -224,6 +246,7 @@ export const PersonPanel = ({
                         <LastActionWidget lastAction={lastAction} />
                     </>
                 }
+                collapse={hasDetails ? collapseToggleOf(visitedPlaceId) : undefined}
             />
         );
         const isVisitedPlaceActive = Boolean(visitedPlacePath && activePlacePath === visitedPlacePath);
@@ -287,10 +310,19 @@ export const PersonPanel = ({
 
             const segmentsArray: Segment[] = trip.segments || [];
             const segmentsStats: JSX.Element[] = [];
+            // A collapsed trip keeps the segments with audits, so that collapsing never hides an audit
+            const hasSegmentsToCollapse = segmentsArray.some(
+                (segment) => (auditsByObject?.segments?.[segment._uuid!] ?? []).length === 0
+            );
+            const tripCollapse = hasSegmentsToCollapse ? collapseToggleOf(tripId) : undefined;
 
             for (let j = 0, countJ = segmentsArray.length; j < countJ; j++) {
                 const segment: Segment = segmentsArray[j];
                 const segmentId = segment._uuid!;
+                const segmentAudits = auditsByObject?.segments?.[segmentId];
+                if (tripCollapse?.isCollapsed && (segmentAudits ?? []).length === 0) {
+                    continue;
+                }
                 // Questions without an answer are not shown: a missing answer that is required is reported by an audit
                 const segmentStats: React.ReactNode[] = [];
                 if (!_isBlank(segment.mode)) {
@@ -349,10 +381,7 @@ export const PersonPanel = ({
                             <strong>{segment.mode ? t(`segments:mode:short:${segment.mode}`) : '?'}</strong>{' '}
                             <span className="_pale">{segmentStats}</span>
                         </div>
-                        <ObjectAudits
-                            audits={auditsByObject?.segments?.[segmentId]}
-                            showAuditErrorCode={showAuditErrorCode}
-                        />
+                        <ObjectAudits audits={segmentAudits} showAuditErrorCode={showAuditErrorCode} />
                     </SurveyObjectBox>
                 );
             }
@@ -395,6 +424,7 @@ export const PersonPanel = ({
                             ]
                                 .filter((summary) => summary !== false)
                                 .flatMap((summary, index) => (index === 0 ? [summary] : [' • ', summary]))}
+                            collapse={tripCollapse}
                         />
                     }
                 >
@@ -425,10 +455,34 @@ export const PersonPanel = ({
             .filter(({ startPlaceUuid }) => !visitedPlaceUuids.has(startPlaceUuid))
             .map(({ element }) => element)
     ];
+    const areAllItemsCollapsed =
+        collapsibleItemUuids.length > 0 && collapsibleItemUuids.every((itemUuid) => collapsedItemUuids.has(itemUuid));
     const journeySubtreeContent =
         journeyItemsStats.length > 0 ? (
             <>
-                <br />
+                {collapsibleItemUuids.length > 0 ? (
+                    <div className="admin__journey-collapse-all">
+                        <button
+                            type="button"
+                            aria-expanded={!areAllItemsCollapsed}
+                            onClick={() =>
+                                setCollapsedItemUuids(areAllItemsCollapsed ? new Set() : new Set(collapsibleItemUuids))
+                            }
+                        >
+                            <FontAwesomeIcon
+                                icon={areAllItemsCollapsed ? faChevronRight : faChevronDown}
+                                className="faIconLeft"
+                            />
+                            {t(
+                                areAllItemsCollapsed
+                                    ? 'interviewStats.labels.expandAllDetails'
+                                    : 'interviewStats.labels.collapseAllDetails'
+                            )}
+                        </button>
+                    </div>
+                ) : (
+                    <br />
+                )}
                 {journeyItemsStats}
             </>
         ) : null;

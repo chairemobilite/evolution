@@ -1071,15 +1071,39 @@ header {
 
 // One visited place or trip of a journey in the interview summary: label, times, icons, then the text,
 // in columns that line up from one item to the next
+.admin__journey-collapse-all button {
+    margin: 0.4rem 0;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: inherit;
+    font-size: 0.9rem;
+}
+
 .admin__journey-item {
     display: grid;
-    grid-template-columns: 2.6rem 3.2rem 1.8rem minmax(0, 1fr);
+    grid-template-columns: 0.8rem 2.6rem 3.2rem 1.8rem minmax(0, 1fr);
     column-gap: 0.4rem;
     align-items: start;
 
     // A trip is already indented under its place: its line has no empty times column
     &--without-times {
-        grid-template-columns: auto auto minmax(0, 1fr);
+        grid-template-columns: 0.8rem auto auto minmax(0, 1fr);
+    }
+
+    &__toggle button {
+        padding: 0;
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: inherit;
+        opacity: 0.6;
+
+        // The icons of the selectable widgets are 1.5rem high, too much for a chevron beside a label
+        .svg-inline--fa {
+            height: 0.8rem;
+        }
     }
 
     &__times,

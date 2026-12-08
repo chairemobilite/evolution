@@ -5,7 +5,7 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import type { Person } from 'evolution-common/lib/services/baseObjects/Person';
 import type { Journey } from 'evolution-common/lib/services/baseObjects/Journey';
@@ -674,6 +674,88 @@ describe('PersonPanel journey order', () => {
             'place-3',
             tripFromUnknownPlaceUuid
         ]);
+    });
+});
+
+describe('PersonPanel collapse', () => {
+    // The translation mock returns the keys
+    const collapseAllLabel = 'interviewStats.labels.collapseAllDetails';
+    const expandAllLabel = 'interviewStats.labels.expandAllDetails';
+    const otherSegmentUuid = '99999999-9999-4999-8999-999999999999';
+    const placeWithName = { _uuid: placeUuid, startTime: 0, endTime: 100, name: 'ARTM' };
+    const journeyWithDetails = {
+        _uuid: journeyUuid,
+        visitedPlaces: [placeWithName],
+        trips: [
+            createTrip({
+                startPlace: placeWithName,
+                endPlace: { startTime: 200 },
+                segments: [
+                    { _uuid: segmentUuid, mode: 'walk' },
+                    { _uuid: otherSegmentUuid, mode: 'transitBus' }
+                ]
+            })
+        ]
+    } as unknown as Journey;
+    const auditsByObject = { segments: { [otherSegmentUuid]: [auditFor('segment', otherSegmentUuid, 'S_M_Mode')] } };
+
+    const renderJourney = (journeyToRender: Journey) =>
+        render(
+            <PersonPanel
+                person={person}
+                journey={journeyToRender}
+                personId={personUuid}
+                selectPlace={jest.fn()}
+                selectTrip={jest.fn()}
+                auditsByObject={auditsByObject}
+            />
+        );
+    const renderedSegmentBoxUuids = () =>
+        mockSurveyObjectBox.mock.calls
+            .map(([props]) => props)
+            .filter((props) => props.objectType === 'segment')
+            .map((props) => props.objectUuid);
+
+    test('the chevron of a visited place hides and shows its details', () => {
+        renderJourney(journeyWithDetails);
+
+        fireEvent.click(screen.getByTitle('interviewStats.labels.collapseDetails'));
+        expect(screen.queryByText('ARTM')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByTitle('interviewStats.labels.expandDetails'));
+        expect(screen.getByText('ARTM')).toBeInTheDocument();
+    });
+
+    test('collapse all hides the place details and the segments without audits, expand all shows them', () => {
+        renderJourney(journeyWithDetails);
+        expect(renderedSegmentBoxUuids()).toEqual([segmentUuid, otherSegmentUuid]);
+
+        mockSurveyObjectBox.mockClear();
+        fireEvent.click(screen.getByText(collapseAllLabel));
+        expect(screen.queryByText('ARTM')).not.toBeInTheDocument();
+        expect(renderedSegmentBoxUuids()).toEqual([otherSegmentUuid]);
+
+        mockSurveyObjectBox.mockClear();
+        fireEvent.click(screen.getByText(expandAllLabel));
+        expect(screen.getByText('ARTM')).toBeInTheDocument();
+        expect(renderedSegmentBoxUuids()).toEqual([segmentUuid, otherSegmentUuid]);
+    });
+
+    test('a journey without details to collapse has no collapse button', () => {
+        renderJourney({
+            _uuid: journeyUuid,
+            visitedPlaces: [{ _uuid: placeUuid, startTime: 0, endTime: 100 }],
+            trips: [
+                createTrip({
+                    startPlace: { _uuid: placeUuid, endTime: 100 },
+                    endPlace: { startTime: 200 },
+                    segments: [{ _uuid: otherSegmentUuid, mode: 'transitBus' }]
+                })
+            ]
+        } as unknown as Journey);
+
+        expect(screen.queryByText(collapseAllLabel)).not.toBeInTheDocument();
+        expect(screen.queryByTitle('interviewStats.labels.collapseDetails')).not.toBeInTheDocument();
     });
 });
 

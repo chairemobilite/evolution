@@ -184,6 +184,10 @@
             "tripShortLabel": "D{{number}}",
             "hourAbbr": "h",
             "minuteAbbr": "min",
+            "collapseDetails": "Replier les détails",
+            "expandDetails": "Déplier les détails",
+            "collapseAllDetails": "Replier tous les détails",
+            "expandAllDetails": "Déplier tous les détails",
             "lastAction": "Dernière action",
             "lastActionValues": {
                 "preGeocoded": "Prérempli",
