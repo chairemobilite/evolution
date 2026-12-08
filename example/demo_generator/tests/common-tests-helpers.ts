@@ -79,7 +79,7 @@ export const completeHomeSectionTests = ({ context, householdSize }: CommonTestP
         value: 'H1S1V7'
     });
 
-    testHelpers.inputMapFindPlaceTest({ context, path: 'home.geography' });
+    testHelpers.inputMapFindPlaceTest({ context, path: 'home.geography', autoSelect: true });
 
     testHelpers.inputRadioTest({
         context,

@@ -71,6 +71,7 @@ type SearchPlacesOnMap = (params: {
     context: CommonTestParameters['context'];
     refreshButton: Locator;
     newPath: string;
+    autoSelect: boolean;
 }) => Promise<number>;
 type InputRadioTest = (params: PathAndValueBoolOrStr & CommonTestParameters) => void | Promise<Locator>;
 type InputSelectTest = (params: PathAndValue & CommonTestParameters) => void;
@@ -78,7 +79,7 @@ type InputMultiSelectTest = (params: { path: Path; values: Value | Value[] } & C
 type InputStringTest = (params: PathAndValue & OptionalExpectedValue & CommonTestParameters) => void | Promise<Locator>;
 type InputRangeTest = (params: { path: Path; value: number; sliderColor?: string } & CommonTestParameters) => void;
 type InputCheckboxTest = (params: { path: Path; values: Value[] } & CommonTestParameters) => void;
-type InputMapFindPlaceTest = (params: { path: Path } & CommonTestParameters) => void;
+type InputMapFindPlaceTest = (params: { path: Path; autoSelect?: boolean } & CommonTestParameters) => void;
 type WaitForMapLoadedTest = (params: CommonTestParameters) => void;
 type InputNextButtonTest = (params: { text: Text; nextPageUrl: Url } & CommonTestParameters) => void;
 type InputPopupButtonTest = (params: { text: Text; popupText: Text | RegExp } & CommonTestParameters) => void;
@@ -731,27 +732,41 @@ export const inputCheckboxTest: InputCheckboxTest = ({ context, path, values }) 
  * search to complete.
  *
  * The search is complete when the widget shows the results select, or when the
- * question becomes valid if a single result was confirmed automatically. We do
- * not wait for the Google Places network response: the Google Maps client
- * answers a search identical to a previous one from its own cache, without any
- * request, so searching the same place in many widgets never got a response.
- * The click is retried if the search does not complete, for example when the
- * map is not ready yet.
+ * question becomes valid if a single result was confirmed automatically (when
+ * autoSelect is true). We do not wait for the Google Places network response:
+ * the Google Maps client answers a search identical to a previous one from its
+ * own cache, without any request, so searching the same place in many widgets
+ * never got a response. The click is retried if the search does not complete,
+ * for example when the map is not ready yet.
  *
  * @param {Object} params - The parameters for the function.
  * @param {Object} params.context - The test context.
  * @param {Object} params.refreshButton - The button that searches the places.
  * @param {string} params.newPath - The path to the map widget, with the object
  * ids.
+ * @param {boolean} params.autoSelect - Whether we should expect automatic
+ * selection of a single result. If set to false, there will always be a
+ * request for confirmation.
  * @returns {Promise<number>} - The number of places found, 0 if no results
  * select is shown.
  */
-const searchPlacesOnMap: SearchPlacesOnMap = async ({ context, refreshButton, newPath }) => {
+const searchPlacesOnMap: SearchPlacesOnMap = async ({ context, refreshButton, newPath, autoSelect }) => {
     const resultsSelect = context.page.locator(`id=survey-question__${newPath}_mapFindPlace`);
-    const validQuestion = context.page
-        .locator('div.apptr__form-container.question-valid')
-        .filter({ has: refreshButton });
-    const searchCompleted = resultsSelect.or(validQuestion).first();
+    const getSearchCompleteElement = () => {
+        if (autoSelect) {
+            // FIXME With many of those widgets on a page, this locator may not
+            // identify the right valid widget and this will give false
+            // positives, causing tests to fail at a later sometimes unrelated
+            // point.
+            const validQuestion = context.page
+                .locator('div.apptr__form-container.question-valid')
+                .filter({ has: refreshButton });
+            return resultsSelect.or(validQuestion).first();
+        } else {
+            return resultsSelect;
+        }
+    };
+    const searchCompleted = getSearchCompleteElement();
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         await refreshButton.click();
@@ -779,7 +794,7 @@ const searchPlacesOnMap: SearchPlacesOnMap = async ({ context, refreshButton, ne
  * @param {Object} params.context - The test context.
  * @param {string} params.path - The path to the map widget.
  */
-export const inputMapFindPlaceTest: InputMapFindPlaceTest = ({ context, path }) => {
+export const inputMapFindPlaceTest: InputMapFindPlaceTest = ({ context, path, autoSelect = false }) => {
     test(`Find place on map ${path} - ${getTestCounter(context, `${path}`)}`, async () => {
         const newPath = context.objectDetector.replaceWithIds(path);
 
@@ -789,7 +804,7 @@ export const inputMapFindPlaceTest: InputMapFindPlaceTest = ({ context, path }) 
         await refreshButton.isVisible();
 
         // Search the places and wait for the results
-        const resultsNumber = await searchPlacesOnMap({ context, refreshButton, newPath });
+        const resultsNumber = await searchPlacesOnMap({ context, refreshButton, newPath, autoSelect });
 
         const questionContainer = context.page.locator('div.apptr__form-container').filter({ has: refreshButton });
         await questionContainer.scrollIntoViewIfNeeded();
