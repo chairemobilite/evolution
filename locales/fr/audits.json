@@ -83,5 +83,6 @@
     "T_L_InvalidSegmentSequences": "Le numéro de séquence d'au moins un segment est invalide ou en double",
 
     "S_M_Mode": "Le mode du segment est manquant",
-    "S_M_HasNextMode": "L'attribut hasNextMode du segment est manquant"
+    "S_M_HasNextMode": "L'attribut hasNextMode du segment est manquant",
+    "S_M_DriverType": "Le conducteur du segment auto-passager est manquant"
 }

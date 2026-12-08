@@ -83,5 +83,6 @@
     "T_L_InvalidSegmentSequences": "At least one segment sequence is invalid or duplicated",
 
     "S_M_Mode": "Segment mode is missing",
-    "S_M_HasNextMode": "Segment hasNextMode is missing"
+    "S_M_HasNextMode": "Segment hasNextMode is missing",
+    "S_M_DriverType": "The driver of the car passenger segment is missing"
 }
