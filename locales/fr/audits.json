@@ -88,5 +88,6 @@
 
     "S_M_Mode": "Le mode du segment est manquant",
     "S_M_HasNextMode": "L'attribut hasNextMode du segment est manquant",
-    "S_M_DriverType": "Le conducteur du segment auto-passager est manquant"
+    "S_M_DriverType": "Le conducteur du segment auto-passager est manquant",
+    "S_I_DriverUuid": "Le conducteur du segment n'est pas un autre membre du ménage"
 }
