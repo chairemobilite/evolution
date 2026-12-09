@@ -161,3 +161,23 @@ describe('InterviewPanel travel date', () => {
         expect(container.textContent).not.toContain(label);
     });
 });
+
+test.each([
+    { description: 'the respondent comments', respondentComments: 'I forgot a trip', expectedText: 'I forgot a trip' },
+    {
+        description: 'the no comments label without comments',
+        respondentComments: undefined,
+        expectedText: 'interviewStats.labels.noComments'
+    },
+    {
+        description: 'the no comments label with empty comments',
+        respondentComments: '',
+        expectedText: 'interviewStats.labels.noComments'
+    }
+])('the panel shows $description', ({ respondentComments, expectedText }) => {
+    mockedUseReviewDecisionStatusByObject.mockReturnValue(undefined);
+
+    const { getByText } = render(<InterviewPanel interview={{ ...interview, respondentComments }} />);
+
+    expect(getByText(expectedText)).toBeTruthy();
+});

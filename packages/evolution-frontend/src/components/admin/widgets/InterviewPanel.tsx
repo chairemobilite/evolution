@@ -112,6 +112,11 @@ export const InterviewPanel = ({ interview, audits, showAuditErrorCode }: Interv
                         </span>
                     </span>
                 )}
+                {/* Shown before the audits: the respondent's comments often explain them. */}
+                <span className="_widget">{t('respondentComments')}:</span>
+                <p className="_scrollable _oblique _small">
+                    {interview.respondentComments || t('interviewStats.labels.noComments')}
+                </p>
                 {audits && audits.length > 0 && (
                     <AuditDisplay audits={audits} showAuditErrorCode={showAuditErrorCode} />
                 )}
