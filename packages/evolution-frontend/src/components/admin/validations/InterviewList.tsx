@@ -22,6 +22,7 @@ import { _isBlank } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import { InterviewStatusAttributesBase } from 'evolution-common/lib/services/questionnaire/types';
 import * as Status from 'chaire-lib-common/lib/utils/Status';
 import { getInterviewListRowClassName } from '../../../services/admin/reviewDecisionStatusHelper';
+import type { InterviewPageTurn } from '../../../services/admin/interviewListNavigation';
 
 export type Filter = {
     id: string;
@@ -41,6 +42,8 @@ interface InterviewListProps {
     pageCount: number;
     itemCount: number;
     initialSortBy: { id: string; desc?: boolean }[];
+    /** Turns the page from the one of the open interview */
+    pageTurnRequest?: { direction: InterviewPageTurn };
     interviewListChange: (show: boolean) => void;
     showInterviewList: boolean;
     validationInterview: InterviewStatusAttributesBase | null;
@@ -101,6 +104,39 @@ const InterviewList = (props: InterviewListProps) => {
     React.useEffect(() => {
         props.fetchData({ pageIndex, pageSize, filters, sortBy });
     }, [props.fetchData, pageIndex, pageSize, filters, sortBy]);
+
+    // Position of the interview open beside the list, in the whole list. A page turn starts from its
+    // page, even when the reviewer browsed other pages of the list or changed the page size since.
+    const openInterviewPositionRef = React.useRef<number | undefined>(undefined);
+    const openInterviewUuid = props.validationInterview?.uuid;
+    React.useEffect(() => {
+        if (openInterviewUuid === undefined) {
+            openInterviewPositionRef.current = undefined;
+            return;
+        }
+        const rowIndex = props.data.findIndex((interview) => interview.uuid === openInterviewUuid);
+        if (rowIndex !== -1) {
+            openInterviewPositionRef.current = pageIndex * pageSize + rowIndex;
+        }
+    }, [openInterviewUuid, props.data]);
+
+    // Turns to the page next to the one of the open interview, when the review page asks for its
+    // neighbour on the adjacent page. Fetching that page opens its first or last interview.
+    React.useEffect(() => {
+        if (props.pageTurnRequest === undefined) {
+            return;
+        }
+        const openInterviewPosition = openInterviewPositionRef.current;
+        const fromPageIndex =
+            openInterviewPosition === undefined ? pageIndex : Math.floor(openInterviewPosition / pageSize);
+        const targetPageIndex = fromPageIndex + (props.pageTurnRequest.direction === 'next' ? 1 : -1);
+        if (targetPageIndex === pageIndex) {
+            // The list already shows that page: fetch it again, so that its interview opens
+            props.fetchData({ pageIndex, pageSize, filters, sortBy });
+        } else {
+            gotoPage(targetPageIndex);
+        }
+    }, [props.pageTurnRequest]);
 
     const handleSortingChange = (columnId: string, sortOrder = 'asc') => {
         // TODO: handle multi-cooumns sorting

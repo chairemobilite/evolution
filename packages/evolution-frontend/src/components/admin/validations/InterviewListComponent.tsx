@@ -32,6 +32,7 @@ import {
     withLiveInterviewStatuses,
     type InterviewLiveStatusByUuid
 } from '../../../services/admin/interviewListLiveStatus';
+import { getInterviewNeighbours, type InterviewPageTurn } from '../../../services/admin/interviewListNavigation';
 
 interface InterviewListComponentProps {
     onInterviewSummaryChanged: (uuid: string, prevUuid?: string, nextUuid?: string) => void;
@@ -39,6 +40,8 @@ interface InterviewListComponentProps {
     interviewListChange: (show: boolean) => void;
     showInterviewList: boolean;
     validationInterview: any;
+    /** Turns the page of the list, then opens its first interview, or its last one when going back */
+    pageTurnRequest?: { direction: InterviewPageTurn };
     dispatch: Dispatch;
 }
 
@@ -46,6 +49,8 @@ type CellArgs = {
     value: any;
     data?: any;
     row?: any;
+    canPreviousPage?: boolean;
+    canNextPage?: boolean;
 };
 
 const InterviewListComponent: React.FunctionComponent<InterviewListComponentProps> = (
@@ -58,6 +63,11 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
     const [totalCount, setTotalCount] = React.useState(0);
     const [pageCount, setPageCount] = React.useState(0);
     const fetchIdRef = React.useRef(0);
+    // Direction of the page turn asked for, until the interview to open is fetched with its page
+    const pendingPageTurnRef = React.useRef<InterviewPageTurn | undefined>(undefined);
+    React.useEffect(() => {
+        pendingPageTurnRef.current = props.pageTurnRequest?.direction;
+    }, [props.pageTurnRequest]);
     // The rows are a snapshot taken when the list was fetched. Reviewing an interview beside the
     // list changes its status right away, so those changes are kept here and applied to the rows,
     // sparing the reviewer a page reload. They are kept for the whole visit: the reviewer sees
@@ -158,6 +168,18 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
                 setData(data);
                 setPageCount(pageCount);
                 setTotalCount(totalCount);
+                const pageTurn = pendingPageTurnRef.current;
+                if (pageTurn !== undefined && data.length > 0) {
+                    pendingPageTurnRef.current = undefined;
+                    const rowIndex = pageTurn === 'next' ? 0 : data.length - 1;
+                    const { prevUuid, nextUuid } = getInterviewNeighbours({
+                        rowIndex,
+                        rowUuids: data.map((interview) => interview.uuid),
+                        hasPreviousPage: pageIndex > 0,
+                        hasNextPage: pageIndex < pageCount - 1
+                    });
+                    props.onInterviewSummaryChanged(data[rowIndex].uuid, prevUuid, nextUuid);
+                }
             } else {
                 console.error('Invalid response code from server: ', response.status);
                 handleHttpOtherResponseCode(response.status, props.dispatch);
@@ -325,10 +347,13 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
             },
             {
                 accessor: 'uuid',
-                Cell: ({ data, row, value }: CellArgs) => {
-                    // TODO Do we want to continue navigating beyond the current page? If so, implement it
-                    const prevUuid = row.index > 0 ? data[row.index - 1].uuid : '';
-                    const nextUuid = row.index < data.length - 1 ? data[row.index + 1].uuid : '';
+                Cell: ({ data, row, value, canPreviousPage, canNextPage }: CellArgs) => {
+                    const { prevUuid = '', nextUuid = '' } = getInterviewNeighbours({
+                        rowIndex: row.index,
+                        rowUuids: data.map((interview) => interview.uuid),
+                        hasPreviousPage: canPreviousPage === true,
+                        hasNextPage: canNextPage === true
+                    });
                     return (
                         <a
                             href=""
@@ -376,6 +401,7 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
             pageCount={pageCount}
             itemCount={totalCount}
             initialSortBy={props.initialSortBy}
+            pageTurnRequest={props.pageTurnRequest}
             runBatchAudits={runBatchAudits}
             batchAuditLoading={batchAuditLoading}
             batchAuditResult={batchAuditResult}
