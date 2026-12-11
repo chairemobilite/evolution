@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: the interview summary shows the position of each person in the random order of the trip diaries beside the person number (fixes [#2172](https://github.com/chairemobilite/evolution/issues/2172))
 - Generator: the survey definition can be edited as a folder of CSV files instead of the Excel file (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
 - Section navigation can now support dynamic iteration lists and automatic navigation to next section if all iterations are valid (fixes [#2169](https://github.com/chairemobilite/evolution/issues/2169))
+- navigation: the `iterationRule` of type `surveyObjectPath` can use interpolated values in the `path` (fixes [#2311](https://github.com/chairemobilite/evolution/issues/2311))
 
 ### Changed
 

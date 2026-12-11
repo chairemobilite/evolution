@@ -11,7 +11,7 @@ import { UserRuntimeInterviewAttributes } from '../types/Data';
 import { SurveySections, SectionConfigWithDefaultsBlock, SectionConfigWithDefaultsSet } from '../types/SectionConfig';
 import { NavigationSection, sectionToUrlPath, TargetSectionResult } from '../types/NavigationTypes';
 import { getLastVisitedSection, isSectionCompleted } from './navigationHelpers';
-import { getResponse, parseBoolean } from '../../../utils/helpers';
+import { getResponse, interpolatePath, parseBoolean } from '../../../utils/helpers';
 import { getInterviewablePersonsArray } from '../../odSurvey/helpers';
 
 /**
@@ -326,11 +326,8 @@ export class NavigationService {
                     return getInterviewablePersonsArray({ interview }).map((person) => person._uuid as string);
                 }
             } else if (blockSection.repeatedBlock.iterationRule.type === 'surveyObjectPath') {
-                const surveyObjects = getResponse(
-                    interview,
-                    blockSection.repeatedBlock.iterationRule.path,
-                    {}
-                ) as Record<string, unknown>;
+                const pathToIterations = interpolatePath(interview, blockSection.repeatedBlock.iterationRule.path);
+                const surveyObjects = getResponse(interview, pathToIterations, {}) as Record<string, unknown>;
                 return Object.keys(surveyObjects);
             }
             throw new Error(`Unsupported repeatForObjects type: ${blockSection.repeatedBlock.iterationRule}`);
