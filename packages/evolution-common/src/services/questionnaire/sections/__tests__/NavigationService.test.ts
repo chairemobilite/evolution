@@ -2833,6 +2833,125 @@ describe('navigate function, further use cases', () => {
         });
     });
 
+    test('navigation with interpolated survey object path', () => {
+        // Create a section configuration where a single selected person needs to fill in 3 journeys in natural flow.
+        const sectionConfigWithInterpolated: SurveySections = getAndValidateSurveySections({
+            home: {
+                title: 'Home',
+                previousSection: null,
+                nextSection: 'householdMembers',
+                widgets: ['homeWidget']
+            },
+            householdMembers: {
+                title: 'Household members',
+                previousSection: 'home',
+                nextSection: 'personsJourneys',
+                widgets: ['hhWidget']
+            },
+            personsJourneys: {
+                title: 'Journeys',
+                previousSection: 'householdMembers',
+                nextSection: 'end',
+                widgets: ['hhWidget'],
+                enableConditional: tripsIsEnabled,
+                repeatedBlock: {
+                    iterationRule: { type: 'surveyObjectPath', path: 'household.persons.{_activePersonId}.journeys' },
+                    activeSurveyObjectPath: '_activeJourneyId',
+                    sections: ['journey'],
+                    skipSelectionInNaturalFlow: true
+                }
+            },
+            journey: {
+                title: 'Journey',
+                previousSection: 'personsJourneys',
+                nextSection: 'personsJourneys',
+                widgets: ['hhWidget']
+            },
+            end: {
+                title: 'End',
+                previousSection: 'personsJourneys',
+                nextSection: null,
+                widgets: ['endWidget']
+            }
+        });
+        const navigationService = createNavigationService(sectionConfigWithInterpolated);
+
+        const expectedSectionSequence = [
+            { sectionShortname: 'home' },
+            { sectionShortname: 'householdMembers' },
+            { sectionShortname: 'journey', iterationContext: ['journeyId1'], setValues: { 'response._activeJourneyId': 'journeyId1' }, shouldSetActiveObject: true },
+            { sectionShortname: 'journey', iterationContext: ['journeyId2'], setValues: { 'response._activeJourneyId': 'journeyId2' }, shouldSetActiveObject: true },
+            { sectionShortname: 'journey', iterationContext: ['journeyId3'], setValues: { 'response._activeJourneyId': 'journeyId3' }, shouldSetActiveObject: true },
+            { sectionShortname: 'end', shouldSetActiveObject: true }
+        ]
+
+        // Prepare the interview with section navigation history and a household
+        const testInterview = _cloneDeep(interview);
+        // Initialize sections, they will be filled as needed, prefill responses
+        testInterview.response._sections = {
+            _actions: []
+        } as any;
+        Object.assign(testInterview.response, hhWithPersonsResponse);
+        // Add 3 journeys to person 2 who is the active person
+        testInterview.response._activePersonId = 'personId2';
+        testInterview.response.household!.persons!.personId2.journeys = {
+            journeyId1: { _uuid: 'journeyId1', _sequence: 1 },
+            journeyId2: { _uuid: 'journeyId2', _sequence: 2 },
+            journeyId3: { _uuid: 'journeyId3', _sequence: 3 },
+        }
+
+        const initialNavigation = navigationService.initNavigationState({ interview: testInterview });
+        expect(initialNavigation).toEqual({
+            targetSection: expectedSectionSequence[0]
+        });
+
+        // Prepare the previous navigation state
+        let currentSection = initialNavigation.targetSection;
+
+        for (let i = 1; i < expectedSectionSequence.length; i++) {
+            // Add section completion data to the interview
+            (testInterview.response._sections as any)[currentSection.sectionShortname] = (testInterview.response._sections as any)[currentSection.sectionShortname] ?? {
+                _startedAt: i * 10,
+                _isCompleted: true,
+            };
+            if (currentSection.iterationContext) {
+                (testInterview.response._sections as any)[currentSection.sectionShortname][currentSection.iterationContext[0]] = {
+                    _startedAt: i * 10,
+                    _isCompleted: true,
+                };
+            }
+            (testInterview.response._sections as any)._actions.push({
+                section: currentSection.sectionShortname,
+                iterationContext: currentSection.iterationContext,
+                action: 'start' as const,
+                ts: 6
+            });
+
+            const { setValues, shouldSetActiveObject = false, ...expectedSection } = expectedSectionSequence[i] as any;
+
+            // Navigate to specific section
+            const nextSectionResult = navigationService.navigate({
+                interview: testInterview,
+                currentSection: _cloneDeep(currentSection),
+                direction: 'forward'
+            });
+            expect(nextSectionResult).toEqual({
+                targetSection: expectedSection,
+                valuesByPath: shouldSetActiveObject !== true ? undefined : { 'response._activeJourneyId': expectedSection.iterationContext ? expectedSection.iterationContext[0] : undefined }
+            });
+            currentSection = nextSectionResult.targetSection;
+
+            // The next iteration may need some values that should be set by navigation so we set them first.
+            if (nextSectionResult.valuesByPath) {
+                Object.keys(nextSectionResult.valuesByPath).forEach((key) => _set(testInterview, key, nextSectionResult.valuesByPath![key] as any))
+            }
+            // There may be interactions by the user who have triggered value update, so we make those updates
+            if (setValues) {
+                Object.keys(setValues).forEach((key) => _set(testInterview, key, setValues[key] as any))
+            }
+        }
+    });
+
 });
 
 describe('Exceptions in sectionConfig\'s functions', () => {
