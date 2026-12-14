@@ -286,7 +286,12 @@ Widgets are the building blocks of your survey. They define the structure and in
 > | `formatter`       | String                         | Formats the input as it is typed: `accessCodeFormatter`, `eightDigitsAccessCodeFormatter`, `canadianPostalCodeFormatter`, or a name ending with `CustomFormatter`.                                                                                                                                          |
 > | `suffixLabel`     | String, Number                 | `suffixLabel=namespace:key`: a translatable label on the right side of the input, e.g. `suffixLabel=home:home.size.valueSuffix`.                                                                                                                                                                            |
 
-> <span id="appearanceWidgets">**Note:**</span> The `appearance` field is optional and only used by question input types (not `InfoText`, `NextButton`, `Custom` or `BuiltIn`). `join_with=${questionName}` shows the widget in the same box as `question_name`, e.g. the fields of an address. `question_name` must be the active widget just before or after this one, in the same section and group.
+> <span id="appearanceWidgets">**Note:**</span> The `appearance` field is optional and holds how the widget is shown, written like `parameters`, e.g. `align=center;join_with=${homeCity}`. It is used by every input type but `Custom` and `BuiltIn`, and each option only by the input types below:
+>
+> | Option      | Input types                     | Value                                                                                                                                                                                                       |
+> | ----------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+> | `join_with` | question types                  | `join_with=${questionName}` shows the widget in the same box as `questionName`, e.g. the fields of an address. `questionName` must be the active widget just before or after this one, in the same section and group. |
+> | `align`     | every type but Custom, BuiltIn  | `align=left`, `align=center` or `align=right` (in any case): aligns the text of an `InfoText`, the button of a `NextButton` (centered by default) or the label of a question.                               |
 
 ### Widgets Example
 

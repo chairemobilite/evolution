@@ -430,10 +430,10 @@ class TestInputTypeRules:
             value=True,
         ),
         dict(
-            id="appearance on InfoText",
-            input_type="InfoText",
+            id="appearance on BuiltIn",
+            input_type="BuiltIn",
             field_name="appearance",
-            value="join_with=${homeCity}",
+            value="align=center",
         ),
     )
     def test_reports_a_field_the_input_type_does_not_use(
@@ -480,6 +480,25 @@ class TestInputTypeRules:
     )
     def test_accepts_the_fields_the_input_type_uses(self, input_type, fields):
         _definition(_row(input_type, **fields))
+
+    @pytest.mark.parametrize(
+        "input_type", sorted(set(WIDGET_INPUT_TYPES) - {"Custom", "BuiltIn"})
+    )
+    def test_accepts_align_on_every_generated_input_type(self, input_type):
+        widget = _definition(_row(input_type, appearance="align=center"))
+        assert widget.appearance.align == "center"
+
+    @cases(
+        dict(id="InfoText", input_type="InfoText"),
+        dict(id="NextButton", input_type="NextButton"),
+    )
+    def test_reports_join_with_on_a_widget_that_is_not_a_question(self, input_type):
+        assert _row_issue(
+            _row(input_type, appearance="align=center join_with=${homeCity}")
+        ).startswith(
+            f"Error in Widgets - Invalid row 2: appearance 'join_with' is not used by "
+            f"input_type {input_type!r} (only by ["
+        )
 
     def test_does_not_count_a_false_flag_as_set(self):
         widget = _definition(
@@ -848,15 +867,44 @@ class TestWidgetParameters:
 
 class TestWidgetAppearance:
     def test_parses_join_with(self):
-        assert WidgetAppearance.parse("join_with=${contactEmail}") == WidgetAppearance(
-            join_with="contactEmail"
+        assert WidgetAppearance.parse("join_with=${contactEmail}").join_with == (
+            "contactEmail"
         )
+
+    @cases(
+        dict(id="left", text="align=left", expected="left"),
+        dict(id="center", text="align=center", expected="center"),
+        dict(id="right", text="align=right", expected="right"),
+        dict(id="any case", text="align=Center", expected="center"),
+    )
+    def test_parses_align(self, text, expected):
+        assert WidgetAppearance.parse(text).align == expected
+
+    def test_parses_several_options(self):
+        appearance = WidgetAppearance.parse("align=right;join_with=${contactEmail}")
+        assert (appearance.join_with, appearance.align) == ("contactEmail", "right")
+        assert appearance.names_set() == ["join_with", "align"]
 
     @cases(
         dict(
             id="unknown",
             text="joinWith=${contactEmail}",
-            expected_issue="unknown appearance 'joinWith', expected 'join_with'",
+            expected_issue="unknown appearance 'joinWith', expected one of ['join_with', 'align']",
+        ),
+        dict(
+            id="unknown align",
+            text="align=justify",
+            expected_issue="align must be one of ['left', 'center', 'right'], got 'justify'",
+        ),
+        dict(
+            id="align without value",
+            text="align",
+            expected_issue="align must be one of ['left', 'center', 'right'], got None",
+        ),
+        dict(
+            id="align repeated",
+            text="align=left align=right",
+            expected_issue="align is set more than once",
         ),
         dict(
             id="without ${}",

@@ -386,6 +386,11 @@ export type BaseQuestionType = {
      * previous or next widget.
      */
     joinWith?: string;
+    /**
+     * How the label of the question is aligned. Defaults to the label's own
+     * alignment (left, or right on two columns).
+     */
+    align?: WidgetDirectionAlign;
     path: InterviewResponsePath;
     containsHtml?: ContainsHtml;
     /**

@@ -59,6 +59,7 @@ each([
     ['Contains html', { ...commonWidgetConfig, containsHtml: true, text: '<br> bold text</br>blabla' }],
     ['No html', { ...commonWidgetConfig, containsHtml: false, text: '<br>text not to be in bold</br>other' }],
     ['No html, with classes and alignment', { ...commonWidgetConfig, containsHtml: false, classes: 'my-class', align: 'right' }],
+    ['Contains html, with classes and alignment', { ...commonWidgetConfig, containsHtml: true, text: '<br> bold text</br>blabla', classes: 'my-class', align: 'center' }],
 ]).describe('Text widget: %s', (_widget, widgetConfig) => {
 
     test('Render widget', () => {

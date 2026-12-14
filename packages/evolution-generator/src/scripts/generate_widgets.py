@@ -464,6 +464,14 @@ def generate_join_with(join_with):
         return ""
 
 
+def generate_align(align):
+    """Generate the align property, from the appearance's align (align=center)"""
+    if align:
+        return f"{INDENT}align: '{align}',\n"
+    else:
+        return ""
+
+
 def generate_label(
     widget: WidgetDefinition, gender_fields: GenderFields = None, key_name="label"
 ):
@@ -635,6 +643,7 @@ def generate_common_properties(
     - Handles twoColumns and containsHtml column properties.
     - Adds joinWith from the appearance's join_with (join_with=${questionName}).
     - If allow_join_with is False, leaves joinWith out.
+    - Adds align from the appearance's align (align=center).
     """
     join_with = widget.appearance.join_with if allow_join_with else None
 
@@ -642,6 +651,7 @@ def generate_common_properties(
         f"{generate_two_columns(widget.two_columns, shouldAddTwoColumns)}"
         f"{generate_contains_html(widget.contains_html, shouldAddContainsHtml)}"
         f"{generate_join_with(join_with)}"
+        f"{generate_align(widget.appearance.align)}"
     )
 
 
@@ -850,6 +860,7 @@ def generate_next_button_widget(widget: WidgetDefinition, widget_label):
         f"{generate_constExport(widget.question_name, 'ButtonWidgetConfig')}\n"
         f"{generate_defaultInputBase('buttonNextBase')},\n"
         f"{generate_path(widget.path)},\n"
+        f"{generate_align(widget.appearance.align)}"
         f"{generate_confirm_popup(widget.confirm_popup)}"
         f"{widget_label},\n"
         f"{generate_conditional(widget.conditional)}\n"
