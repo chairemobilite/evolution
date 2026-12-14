@@ -8,7 +8,28 @@ exports[`Text widget: Contains html Render widget 1`] = `
     class="survey-section__text"
     data-widget-id="home-homeRegion"
   >
-    <div>
+    <div
+      class="left "
+    >
+      strippedUnsafe:(
+      <br />
+       bold text
+      <br />
+      blabla)
+    </div>
+  </div>
+</div>
+`;
+
+exports[`Text widget: Contains html, with classes and alignment Render widget 1`] = `
+<div>
+  <div
+    class="survey-section__text"
+    data-widget-id="home-homeRegion"
+  >
+    <div
+      class="center my-class"
+    >
       strippedUnsafe:(
       <br />
        bold text

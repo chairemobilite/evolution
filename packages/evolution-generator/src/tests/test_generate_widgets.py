@@ -13,6 +13,7 @@ from scripts.generate_widgets import (
     generate_choices,
     generate_additional_choices,
     generate_join_with,
+    generate_align,
     generate_common_properties,
     generate_info_text_widget,
     generate_range_widget,
@@ -483,6 +484,43 @@ def test_generate_common_properties_no_join_with_when_not_allowed():
         widget(appearance="join_with=${foo}"), allow_join_with=False
     )
     assert "joinWith: 'foo'" not in result
+
+
+def test_generate_align_with_value():
+    """Test that generate_align writes the align property"""
+    assert generate_align("center") == "    align: 'center',\n"
+
+
+def test_generate_align_without_value():
+    """Test that generate_align writes nothing without an align"""
+    assert generate_align(None) == ""
+
+
+@pytest.mark.parametrize(
+    "input_type",
+    [
+        "Radio",
+        "RadioNumber",
+        "Select",
+        "String",
+        "Number",
+        "InfoText",
+        "Range",
+        "Checkbox",
+        "NextButton",
+        "Text",
+    ],
+)
+def test_generate_widget_statement_writes_align(input_type):
+    """Every generated widget writes the align of its appearance (align=right)"""
+    statement = generate_widget_statement(widget(input_type, appearance="align=right"))
+    assert "    align: 'right',\n" in statement["statement"]
+
+
+@pytest.mark.parametrize("input_type", ["Radio", "InfoText", "NextButton"])
+def test_generate_widget_statement_without_align(input_type):
+    """A widget without align in its appearance doesn't write align"""
+    assert "align:" not in generate_widget_statement(widget(input_type))["statement"]
 
 
 def test_generate_common_properties_all_true():

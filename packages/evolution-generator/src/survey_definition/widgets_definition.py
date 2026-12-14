@@ -25,6 +25,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PrivateAttr,
+    ValidationError,
     ValidationInfo,
     field_validator,
     model_validator,
@@ -107,8 +108,9 @@ QUESTION_INPUT_TYPES: frozenset[WidgetInputType] = frozenset(
     {"Radio", "RadioNumber", "Select", "String", "Number", "Range", "Checkbox", "Text"}
 )
 
-# Widgets the generator writes with a label (or a text, for InfoText).
-LABELLED_INPUT_TYPES: frozenset[WidgetInputType] = (
+# The widgets the generator writes: every input type but Custom and BuiltIn. Each has
+# a label (or a text, for InfoText).
+GENERATED_INPUT_TYPES: frozenset[WidgetInputType] = (
     frozenset(WIDGET_INPUT_TYPES) - HAND_WRITTEN_INPUT_TYPES
 )
 
@@ -120,12 +122,13 @@ WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD: dict[str, frozenset[WidgetInputType]] = {
     # The list of choices; the "additional choices" of a RadioNumber.
     "choices": frozenset({"Radio", "RadioNumber", "Select", "Checkbox"})
     | HAND_WRITTEN_INPUT_TYPES,
-    # Only a question has an answer to validate, a help popup, two columns and can be
-    # joined with its neighbour (appearance: join_with).
+    # Only a question has an answer to validate, a help popup and two columns.
     "validation": QUESTION_INPUT_TYPES,
     "help_popup": QUESTION_INPUT_TYPES,
     "two_columns": QUESTION_INPUT_TYPES,
-    "appearance": QUESTION_INPUT_TYPES,
+    # Each appearance option has its own input types (see
+    # WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE).
+    "appearance": GENERATED_INPUT_TYPES,
     # The popup asking to confirm before going to the next section.
     "confirm_popup": frozenset({"NextButton"}),
     # The slider configuration, and its "not applicable" checkbox.
@@ -151,7 +154,7 @@ WIDGET_REQUIRED_FIELDS_BY_INPUT_TYPE: dict[WidgetInputType, tuple[str, ...]] = {
 # The input types that use each parameter of the parameters field, by its name in the
 # table; a parameter set on a row of another input type is reported.
 WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER: dict[str, frozenset[WidgetInputType]] = {
-    "customLabels": LABELLED_INPUT_TYPES,
+    "customLabels": GENERATED_INPUT_TYPES,
     "builtInFunction": frozenset({"BuiltIn"}),
     "min": frozenset({"RadioNumber"}),
     "max": frozenset({"RadioNumber"}),
@@ -159,6 +162,19 @@ WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER: dict[str, frozenset[WidgetInputType]] =
     "formatter": frozenset({"String"}),
     "suffixLabel": frozenset({"String", "Number"}),
 }
+
+# The input types that use each option of the appearance field; an option set on a row
+# of another input type is reported. Only a question can be joined with its neighbour;
+# every generated widget can be aligned (align in Evolution's TextWidgetConfig,
+# ButtonWidgetConfig and BaseQuestionType).
+WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE: dict[str, frozenset[WidgetInputType]] = {
+    "join_with": QUESTION_INPUT_TYPES,
+    "align": GENERATED_INPUT_TYPES,
+}
+
+# The values of the align appearance option (Evolution's WidgetDirectionAlign).
+WidgetAlign = Literal["left", "center", "right"]
+WIDGET_ALIGNS: tuple[WidgetAlign, ...] = get_args(WidgetAlign)
 
 # A parameter name may be written in any case, e.g. Max is read as max.
 _PARAMETER_BY_LOWER_CASE = {
@@ -417,13 +433,18 @@ def _parameter_value(name: str, value: str | None) -> Any:
 
 class WidgetAppearance(BaseModel):
     """
-    The appearance field of a Widgets row, parsed. Only question widgets use it (see
-    WIDGET_ALLOWED_INPUT_TYPES_BY_FIELD).
+    The appearance field of a Widgets row, parsed: one attribute per option, None when
+    not set. Every generated widget uses it, but not every option (see
+    WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE, checked by WidgetDefinition).
 
     Attributes:
         join_with: question_name of the widget shown in the same box as this one
             (`join_with=${contactEmail}`), e.g. the fields of an address. It must be the
-            widget just before or after this one in its section (see Widgets).
+            widget just before or after this one in its section (see Widgets). Only
+            for questions.
+        align: How the widget is aligned, one of WIDGET_ALIGNS (`align=center`): the
+            text of an InfoText, the button of a NextButton, the label of a question.
+            Its value may be written in any case (e.g. Center).
         unparsed: Only for a Custom widget, which doesn't use appearance: the value as
             written when it isn't a valid appearance (e.g. `joinWith=homeCity`). It
             isn't checked, as a widget made Custom may keep the values it had before.
@@ -435,30 +456,66 @@ class WidgetAppearance(BaseModel):
     model_config = ConfigDict(strict=True, frozen=True)
 
     join_with: str | None = None
+    align: WidgetAlign | None = None
     unparsed: str | None = None
+
+    def names_set(self) -> list[str]:
+        """The names of the options set (unparsed isn't an option)."""
+        return [
+            name
+            for name in WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE
+            if getattr(self, name) is not None
+        ]
+
+    @field_validator("join_with", mode="before")
+    @classmethod
+    def _join_with_is_a_question_name(cls, value: Any) -> Any:
+        """Read join_with as written in the table, ${questionName}, into the question name."""
+        question_name = _name_in(_DOLLAR_NAME_PATTERN, value or "")
+        if question_name is None:
+            raise ValueError(
+                f"join_with must be written join_with=${{questionName}}, got {value!r}"
+            )
+        return question_name
+
+    @field_validator("align", mode="before")
+    @classmethod
+    def _align_is_known(cls, value: Any) -> Any:
+        """Read align in any case, e.g. Center as center."""
+        align = value.lower() if isinstance(value, str) else value
+        if align not in WIDGET_ALIGNS:
+            raise ValueError(
+                f"align must be one of {list(WIDGET_ALIGNS)}, got {value!r}"
+            )
+        return align
 
     @classmethod
     def parse(cls, text: str) -> "WidgetAppearance":
-        """Parse an appearance value; raise ValueError listing every invalid option."""
+        """
+        Parse an appearance value; raise ValueError listing every invalid option. The
+        options are split here; each one's value is checked by its validator above.
+        """
         values: dict[str, Any] = {}
         issues = []
         for name, value in _split_options(text):
-            if name != "join_with":
-                issues.append(f"unknown appearance {name!r}, expected 'join_with'")
+            if name not in WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE:
+                issues.append(
+                    f"unknown appearance {name!r}, expected one of "
+                    f"{list(WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE)}"
+                )
             elif name in values:
-                issues.append("join_with is set more than once")
+                issues.append(f"{name} is set more than once")
             else:
-                question_name = _name_in(_DOLLAR_NAME_PATTERN, value or "")
-                if question_name is not None:
-                    values[name] = question_name
-                else:
-                    issues.append(
-                        "join_with must be written join_with=${questionName}, "
-                        f"got {value!r}"
-                    )
+                # An option written without '=' has no value (None): a default never
+                # reaches a validator, so its validator reports it.
+                values[name] = value
+        try:
+            appearance = cls(**values)
+        except ValidationError as error:
+            issues.extend(str(detail["ctx"]["error"]) for detail in error.errors())
         if issues:
             raise ValueError("; ".join(issues))
-        return cls(**values)
+        return appearance
 
 
 class WidgetDefinition(BaseModel):
@@ -678,7 +735,11 @@ class WidgetDefinition(BaseModel):
         On a Custom widget, an unused field or parameter is a warning instead (see
         _INPUT_TYPES_KEEPING_UNUSED_FIELDS).
         """
-        unused = [*self._unused_fields(), *self._unused_parameters()]
+        unused = [
+            *self._unused_fields(),
+            *self._unused_parameters(),
+            *self._unused_appearance_options(),
+        ]
         if self.input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS:
             self._warnings = [f"{message}: it is ignored" for message in unused]
             unused = []
@@ -701,7 +762,7 @@ class WidgetDefinition(BaseModel):
         """Whether a field is set: not blank, and true for a true/false field."""
         if field_name == "appearance":
             return (
-                self.appearance.join_with is not None
+                bool(self.appearance.names_set())
                 or self.appearance.unparsed is not None
             )
         return _is_set(getattr(self, field_name))
@@ -748,6 +809,17 @@ class WidgetDefinition(BaseModel):
             if self.input_type not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER[name]
         ]
 
+    def _unused_appearance_options(self) -> list[str]:
+        """The appearance options set that the input type doesn't use (see WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE); an input type that doesn't use the appearance field at all is reported by _unused_fields."""
+        if not self._uses("appearance"):
+            return []
+        return [
+            f"appearance {name!r} is not used by input_type {self.input_type!r} (only "
+            f"by {sorted(WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE[name])})"
+            for name in self.appearance.names_set()
+            if self.input_type not in WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE[name]
+        ]
+
     def _parameters_issues(self) -> list[str]:
         """Check the parameters the input type requires, and the RadioNumber range."""
         names_set = self.parameters.names_set()
@@ -781,7 +853,7 @@ class WidgetDefinition(BaseModel):
     def _label_issues(self, info: ValidationInfo) -> list[str]:
         """Check that the label is in every survey language where needed (label_one may be in only some: see Widgets.warnings)."""
         label_is_required = (
-            self.input_type in LABELLED_INPUT_TYPES
+            self.input_type in GENERATED_INPUT_TYPES
             and self.parameters.custom_labels is None
         )
         if not label_is_required and not self.label:
@@ -1095,9 +1167,13 @@ class Widgets(SurveyTable[WidgetDefinition]):
         valid or blank.
         """
         join_with = widget.appearance.join_with
-        # An input type that doesn't use appearance ignores join_with (a warning, see
-        # WidgetDefinition.warnings): what it names doesn't matter.
-        if join_with is None or not widget._uses("appearance"):
+        # An input type that doesn't use join_with ignores it (a warning on a Custom
+        # widget, see WidgetDefinition.warnings): what it names doesn't matter.
+        if (
+            join_with is None
+            or widget.input_type
+            not in WIDGET_ALLOWED_INPUT_TYPES_BY_APPEARANCE["join_with"]
+        ):
             return None
         if join_with == widget.question_name:
             return "A widget cannot join with itself."

@@ -391,7 +391,7 @@ export class Question extends React.Component<QuestionProps & WithSurveyContextP
                     widgetConfig={widgetConfig as any}
                     isCollapsed={widgetStatus.isCollapsed}
                     className={`apptr__form-label-container${twoColumns ? ' two-columns' : ''}${
-                        (widgetConfig as any).align === 'center' ? ' align-center' : ''
+                        widgetConfig.align ? ` align-${widgetConfig.align}` : ''
                     }`}
                     widgetId={id}
                 >

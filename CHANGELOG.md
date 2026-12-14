@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Admin: the interview summary shows the position of each person in the random order of the trip diaries beside the person number (fixes [#2172](https://github.com/chairemobilite/evolution/issues/2172))
+- Generator: the Widgets `appearance` column accepts `align=left|center|right` for every generated widget type, and questions support left and right alignment of their label (fixes [#2322](https://github.com/chairemobilite/evolution/issues/2322))
 - Generator: the survey definition can be edited as a folder of CSV files instead of the Excel file (fixes [#138](https://github.com/chairemobilite/evolution/issues/138))
 - Section navigation can now support dynamic iteration lists and automatic navigation to next section if all iterations are valid (fixes [#2169](https://github.com/chairemobilite/evolution/issues/2169))
 

@@ -40,17 +40,15 @@ export const Text: React.FunctionComponent<TextProps & WithTranslation> = ({
         return null;
     }
 
+    const className = (widgetConfig.align || 'left') + ' ' + (widgetConfig.classes ? widgetConfig.classes : '');
+
     return (
         <div className="survey-section__text" data-widget-id={`${section}-${shortname}`}>
             {widgetConfig.containsHtml && (
-                <div dangerouslySetInnerHTML={{ __html: stripUnsafeHtml(content as string) }} />
+                <div className={className} dangerouslySetInnerHTML={{ __html: stripUnsafeHtml(content as string) }} />
             )}
             {!widgetConfig.containsHtml && (
-                <div
-                    className={
-                        (widgetConfig.align || 'left') + ' ' + (widgetConfig.classes ? widgetConfig.classes : '')
-                    }
-                >
+                <div className={className}>
                     <Markdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]}>{content as string}</Markdown>
                 </div>
             )}
