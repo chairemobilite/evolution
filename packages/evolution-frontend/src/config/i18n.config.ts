@@ -38,6 +38,14 @@ const detectorOrder = config.detectLanguageFromUrl
         ? ['cookie', 'localStorage', 'navigator']
         : ['cookie', 'localStorage'];
 
+// Registered before init: with the resources bundled, i18next sets the
+// initial language synchronously during init, so a listener added after it
+// would miss it and moment would stay in English.
+i18n.on('languageChanged', (language) => {
+    document.documentElement.setAttribute('lang', language);
+    moment.locale(language);
+});
+
 i18n.use(LanguageDetector)
     .use(initReactI18next)
     .use(intervalPlural)
@@ -79,10 +87,5 @@ if (i18n.language) {
 if (!i18n.language || config.languages.indexOf(i18n.language) <= -1) {
     i18n.changeLanguage(config.defaultLocale);
 }
-
-i18n.on('languageChanged', (language) => {
-    document.documentElement.setAttribute('lang', language);
-    moment.locale(language);
-});
 
 export default i18n;

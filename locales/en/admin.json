@@ -158,6 +158,8 @@
             "interviewLanguage": "Interview Language",
             "interviewLanguages": "Interview Languages",
             "travelDate": "Travel Date",
+            "daysFromInterviewStartToTravelDate": "Days from the interview start to the travel date",
+            "travelDateAssignedLater": "The travel date is not before the interview start: it was assigned again later in the interview",
             "noComments": "No comments",
             "proxy": "Proxy",
             "nonProxy": "Non-proxy",

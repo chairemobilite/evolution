@@ -158,6 +158,8 @@
             "interviewLanguage": "Langue d'entrevue",
             "interviewLanguages": "Langues d'entrevue",
             "travelDate": "Date de déplacements",
+            "daysFromInterviewStartToTravelDate": "Jours entre le début de l'entrevue et la date de déplacements",
+            "travelDateAssignedLater": "La date de déplacements n'est pas avant le début de l'entrevue: elle a été réassignée plus tard dans l'entrevue",
             "noComments": "Aucun commentaire",
             "proxy": "Proxy",
             "nonProxy": "Non-proxy",
