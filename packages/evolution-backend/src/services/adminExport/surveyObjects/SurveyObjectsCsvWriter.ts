@@ -107,7 +107,11 @@ export class SurveyObjectsCsvWriter {
         }
         const file = this.getFile(objectType);
         Object.keys(row).forEach((column) => file.columns.add(column));
-        if (!file.stream.write(JSON.stringify(row) + '\n')) {
+        // Escape unicode characters that are read as line separator by readline when converting json to csv
+        const jsonLine = JSON.stringify(row)
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029');
+        if (!file.stream.write(jsonLine + '\n')) {
             await once(file.stream, 'drain');
         }
     }
@@ -194,12 +198,17 @@ export class SurveyObjectsCsvWriter {
 const convertNdjsonToCsv = (ndjsonPath: string, csvPath: string, columns: string[]): Promise<void> =>
     pipeline(async function* () {
         const ndjsonStream = fs.createReadStream(ndjsonPath);
+        let lineNumber = 0;
         try {
             yield unparse([columns], csvOptions) + '\n';
             for await (const line of readline.createInterface({ input: ndjsonStream })) {
+                lineNumber++;
                 const row: CsvRow = JSON.parse(line);
                 yield unparse([columns.map((column) => row[column])], csvOptions) + '\n';
             }
+        } catch (error) {
+            console.error('Error converting file %s to csv. Error on line %d', ndjsonPath, lineNumber);
+            throw error;
         } finally {
             // Closing the readline interface does not always close its input,
             // when the conversion stops before the end of the file

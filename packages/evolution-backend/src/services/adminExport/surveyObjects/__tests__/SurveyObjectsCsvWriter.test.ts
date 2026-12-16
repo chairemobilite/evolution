@@ -145,4 +145,24 @@ describe('SurveyObjectsCsvWriter', () => {
 
         expect(readCsvLines('surveyObjects_person.csv')).toEqual(['"_uuid"', '"person1"']);
     });
+
+    test.each([
+        // Texts that a spreadsheet would run as a formula
+        { description: '\\r', character: '\r' }, // carriage return
+        { description: '\\u0085', character: '\u0085' }, // next line
+        { description: '\\u000b', character: '\u000b' }, // vertical tab
+        { description: '\\u000c', character: '\u000c' }, // form feed
+        { description: '\\u001c', character: '\u001c' }, // file separator
+        { description: '\\u001d', character: '\u001d' }, // group separator
+        { description: '\\u001e', character: '\u001e' }, // record separator
+        { description: '\\u2028', character: '\u2028' }, // line separator
+        { description: '\\u2029', character: '\u2029' }  // paragraph separator
+    ])('various new line unicode characters: $description', async ({ character }) => {
+        const writer = new SurveyObjectsCsvWriter(options);
+        await writer.writeRow('person', { value: `a${character}b` });
+        await writer.finish();
+        await writer.close();
+
+        expect(readCsvLines('surveyObjects_person.csv')).toEqual(['"value"', `"a${character}b"`]);
+    });
 });
