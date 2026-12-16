@@ -333,71 +333,23 @@ class WidgetParameters(BaseModel):
             if _is_set(getattr(self, field_name))
         ]
 
+    @field_validator("custom_labels", "built_in_function", mode="before")
     @classmethod
-    def parse(
-        cls, text: str, input_type: WidgetInputType | None = None
-    ) -> "WidgetParameters":
-        """
-        Parse a parameters value; raise ValueError listing every invalid parameter. A
-        parameter a Custom widget doesn't use is a warning (see
-        _INPUT_TYPES_KEEPING_UNUSED_FIELDS), so its value is kept as written, unchecked.
-        """
-        values: dict[str, Any] = {}
-        issues = []
-        for written_name, value in _split_options(text):
-            name = _PARAMETER_BY_LOWER_CASE.get(written_name.lower(), written_name)
-            if name not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER:
-                issues.append(
-                    f"unknown parameter {name!r}, expected one of "
-                    f"{list(WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER)}"
-                )
-            elif name in values:
-                issues.append(f"parameter {name!r} is set more than once")
-            else:
-                try:
-                    values[name] = _parameter_value(name, value)
-                except ValueError as error:
-                    if (
-                        input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS
-                        and input_type
-                        not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER[name]
-                    ):
-                        values[name] = cls._unchecked_value(name, value)
-                    else:
-                        issues.append(str(error))
-        if issues:
-            raise ValueError("; ".join(issues))
-        return cls(**values)
-
-    @classmethod
-    def _unchecked_value(cls, name: str, value: str | None) -> Any:
-        """The value of a parameter kept as written, unchecked: true for a flag (a true/false parameter, e.g. overMaxAllowed), the text otherwise."""
-        field_name = next(
-            field_name
-            for field_name, field in cls.model_fields.items()
-            if (field.alias or field_name) == name
-        )
-        if cls.model_fields[field_name].annotation is bool:
-            return True
-        return value or ""
-
-
-def _parameter_value(name: str, value: str | None) -> Any:
-    """The value of the parameter `name`, written `value` in the table; raise ValueError when invalid."""
-    if name == "overMaxAllowed":
-        if value is not None:
-            raise ValueError(
-                "overMaxAllowed takes no value: write overMaxAllowed alone"
-            )
-        return True
-    if not value:
-        raise ValueError(f"parameter {name!r} needs a value, e.g. {name}=...")
-    if name in ("customLabels", "builtInFunction"):
+    def _is_a_braced_name(cls, value: Any, info: ValidationInfo) -> Any:
+        """Read customLabels or builtInFunction as written in the table, {{someName}}, into the name."""
+        name = cls._written_name(info)
+        _raise_if_no_value(name, value)
         braced_name = _name_in(_BRACED_NAME_PATTERN, value)
         if braced_name is None:
             raise ValueError(f"{name} must be written {name}={{{{someName}}}}")
         return braced_name
-    if name in ("min", "max"):
+
+    @field_validator("min", "max", mode="before")
+    @classmethod
+    def _is_a_number_or_a_path(cls, value: Any, info: ValidationInfo) -> Any:
+        """Read min or max: a whole number, or a response path without placeholders."""
+        name = cls._written_name(info)
+        _raise_if_no_value(name, value)
         if _INTEGER_PATTERN.fullmatch(value):
             return int(value)
         # A decimal such as 1.5 is also written like a path of two keys.
@@ -413,7 +365,22 @@ def _parameter_value(name: str, value: str | None) -> Any:
             f"{name} must be a whole number or a response path without "
             f"placeholders, e.g. household.size, got {value!r}"
         )
-    if name == "formatter":
+
+    @field_validator("over_max_allowed", mode="before")
+    @classmethod
+    def _is_a_flag(cls, value: Any) -> Any:
+        """Read overMaxAllowed, written alone (no value, None), as true."""
+        if value is not None:
+            raise ValueError(
+                "overMaxAllowed takes no value: write overMaxAllowed alone"
+            )
+        return True
+
+    @field_validator("formatter", mode="before")
+    @classmethod
+    def _is_a_known_formatter(cls, value: Any) -> Any:
+        """Check formatter: one of BUILT_IN_FORMATTERS, or a name ending with 'CustomFormatter'."""
+        _raise_if_no_value("formatter", value)
         if value in BUILT_IN_FORMATTERS or (
             value.endswith("CustomFormatter")
             and field_checks.valid_ts_identifier(value, {})
@@ -423,12 +390,86 @@ def _parameter_value(name: str, value: str | None) -> Any:
             f"formatter {value!r} must be one of {sorted(BUILT_IN_FORMATTERS)}, or a "
             "name ending with 'CustomFormatter'"
         )
-    # suffixLabel
-    if not _SUFFIX_LABEL_PATTERN.fullmatch(value):
-        raise ValueError(
-            f"suffixLabel must be written suffixLabel=namespace:key, got {value!r}"
+
+    @field_validator("suffix_label", mode="before")
+    @classmethod
+    def _is_a_translation_key(cls, value: Any) -> Any:
+        """Check suffixLabel: a translation key with its namespace."""
+        _raise_if_no_value("suffixLabel", value)
+        if not _SUFFIX_LABEL_PATTERN.fullmatch(value):
+            raise ValueError(
+                f"suffixLabel must be written suffixLabel=namespace:key, got {value!r}"
+            )
+        return value
+
+    @classmethod
+    def parse(
+        cls, text: str, input_type: WidgetInputType | None = None
+    ) -> "WidgetParameters":
+        """
+        Parse a parameters value; raise ValueError listing every invalid parameter. The
+        parameters are split here; each one's value is checked by its validator above.
+        A parameter a Custom widget doesn't use is a warning (see
+        _INPUT_TYPES_KEEPING_UNUSED_FIELDS), so it skips its validator: its value is
+        kept as written, unchecked.
+        """
+        values: dict[str, Any] = {}
+        unchecked: dict[str, Any] = {}
+        issues = []
+        for written_name, value in _split_options(text):
+            name = _PARAMETER_BY_LOWER_CASE.get(written_name.lower(), written_name)
+            if name not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER:
+                issues.append(
+                    f"unknown parameter {name!r}, expected one of "
+                    f"{list(WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER)}"
+                )
+            elif name in values or cls._field_name(name) in unchecked:
+                issues.append(f"parameter {name!r} is set more than once")
+            elif (
+                input_type in _INPUT_TYPES_KEEPING_UNUSED_FIELDS
+                and input_type not in WIDGET_ALLOWED_INPUT_TYPES_BY_PARAMETER[name]
+            ):
+                unchecked[cls._field_name(name)] = cls._unchecked_value(name, value)
+            else:
+                # A parameter written without '=' has no value (None): a default never
+                # reaches a validator, so its validator reports it.
+                values[name] = value
+        parameters = None
+        try:
+            parameters = cls(**values)
+        except ValidationError as error:
+            issues.extend(str(detail["ctx"]["error"]) for detail in error.errors())
+        if issues or parameters is None:
+            raise ValueError("; ".join(issues))
+        # model_copy doesn't validate: the unchecked values are kept as they are.
+        return parameters.model_copy(update=unchecked)
+
+    @classmethod
+    def _field_name(cls, name: str) -> str:
+        """The attribute of the parameter `name`, as written in the table, e.g. custom_labels for customLabels."""
+        return next(
+            field_name
+            for field_name, field in cls.model_fields.items()
+            if (field.alias or field_name) == name
         )
-    return value
+
+    @classmethod
+    def _written_name(cls, info: ValidationInfo) -> str:
+        """The name, as written in the table, of the parameter being validated."""
+        return cls.model_fields[info.field_name].alias or info.field_name
+
+    @classmethod
+    def _unchecked_value(cls, name: str, value: str | None) -> Any:
+        """The value of a parameter kept as written, unchecked: true for a flag (a true/false parameter, e.g. overMaxAllowed), the text otherwise."""
+        if cls.model_fields[cls._field_name(name)].annotation is bool:
+            return True
+        return value or ""
+
+
+def _raise_if_no_value(name: str, value: Any) -> None:
+    """Raise ValueError when the parameter `name` is written without a value (`name` or `name=`)."""
+    if not value:
+        raise ValueError(f"parameter {name!r} needs a value, e.g. {name}=...")
 
 
 class WidgetAppearance(BaseModel):

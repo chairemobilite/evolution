@@ -615,7 +615,8 @@ class TestWidgetParameters:
         dict(id="mixed and padded", text="  min=1;\n max=6 ;overMaxAllowed\n"),
     )
     def test_parses_parameters_with_any_separator(self, text):
-        assert WidgetParameters.parse(text) == WidgetParameters(
+        parameters = WidgetParameters.parse(text)
+        assert parameters.model_dump(exclude_defaults=True) == dict(
             min=1, max=6, over_max_allowed=True
         )
 
@@ -623,42 +624,43 @@ class TestWidgetParameters:
         dict(
             id="customLabels",
             text="customLabels={{personCustomLabels}}",
-            expected=WidgetParameters(custom_labels="personCustomLabels"),
+            expected=dict(custom_labels="personCustomLabels"),
         ),
         dict(
             id="builtInFunction",
             text="builtInFunction={{getWidget}}",
-            expected=WidgetParameters(built_in_function="getWidget"),
+            expected=dict(built_in_function="getWidget"),
         ),
         dict(
             id="min as a path",
             text="min=household.size max=-1",
-            expected=WidgetParameters(min="household.size", max=-1),
+            expected=dict(min="household.size", max=-1),
         ),
         dict(
             id="built in formatter",
             text="formatter=canadianPostalCodeFormatter",
-            expected=WidgetParameters(formatter="canadianPostalCodeFormatter"),
+            expected=dict(formatter="canadianPostalCodeFormatter"),
         ),
         dict(
             id="custom formatter",
             text="formatter=codeCustomFormatter",
-            expected=WidgetParameters(formatter="codeCustomFormatter"),
+            expected=dict(formatter="codeCustomFormatter"),
         ),
         dict(
             id="suffixLabel",
             text="suffixLabel=home:home.size.valueSuffix",
-            expected=WidgetParameters(suffix_label="home:home.size.valueSuffix"),
+            expected=dict(suffix_label="home:home.size.valueSuffix"),
         ),
     )
     def test_parses_each_parameter(self, text, expected):
-        assert WidgetParameters.parse(text) == expected
+        parameters = WidgetParameters.parse(text)
+        assert parameters.model_dump(exclude_defaults=True) == expected
 
     def test_parses_parameter_names_in_any_case(self):
         parameters = WidgetParameters.parse(
             "Min=0\nMAX=4\nOverMaxAllowed\ncustomlabels={{householdSizeCustomLabels}}"
         )
-        assert parameters == WidgetParameters(
+        assert parameters.model_dump(exclude_defaults=True) == dict(
             min=0,
             max=4,
             over_max_allowed=True,
