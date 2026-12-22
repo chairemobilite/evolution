@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking** Radio widgets: `customChoice` and `customPath` must be set together (fixes [#2175](https://github.com/chairemobilite/evolution/issues/2175))
 - **Breaking** The `widgetSwitchPerson` button action now navigates to the `personsTrips` section instead of the `selectPerson`. Surveys with a `selectPerson` section will have to move the widgets to the `personsTrips` section.
 - **Breaking** Generator: the InputRange labels and units are written in `locales/<language>/inputRange.yaml` and translated with `t()` in `inputRange.tsx`. An InputRange's `formatLabel` receives the `t` function, as `formatLabel(value, t)`, to translate the unit of the value (fixes [#2165](https://github.com/chairemobilite/evolution/issues/2165))
+- Generator: the locales files are written once, at the end of the generation, each with the translations of every sheet that writes to its namespace: `choices.yaml`, `sectionConfigs.yaml` and `inputRange.yaml` get their sheet's translations and the Labels rows in their namespace, whichever script runs. A key that overlaps a key of another sheet in the same namespace is an error, e.g. a Labels key inside a widget's
 
 ### Deprecated
 

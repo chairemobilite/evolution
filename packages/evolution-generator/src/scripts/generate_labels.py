@@ -4,28 +4,29 @@
 
 # Note: This module defines LabelsGenerator (locales labels YAML generation) and LabelFormatter.
 # It is intended to be invoked from the generate_survey.py script.
+#
+# A namespace's file can get its translations from many tables of the survey
+# definition: e.g. choices.yaml from the Choices table and the Labels rows in the
+# choices namespace (see SurveyTable.translation_rows). Each file is rewritten from
+# scratch, so keys of removed rows don't stay behind, with the translations of all
+# these tables, whichever script asked for it: running only the choices or only the
+# labels script then gives the same choices.yaml.
 import os  # For interacting with the operating system
 import ruamel.yaml  # For working with YAML files
 import re  # For regular expressions
-from typing import NamedTuple
+from collections.abc import Iterable
 from helpers.generator_helpers import (
     add_generator_yaml_header,
     get_label_context_flags,
 )
-from survey_definition.labels_definition import Labels
 from survey_definition.survey_definition import SurveyDefinition
-from survey_definition.widgets_definition import Widgets
+from survey_definition.survey_table import TranslationRow
 
 
-class LabelRow(NamedTuple):
-    """One row of a table with labels, whichever table it comes from."""
-
-    row_number: int
-    namespace: str
-    key: str
-    # The label and its singular form by language; a language may be missing.
-    label: dict[str, str | None]
-    label_one: dict[str, str | None]
+def _key_groups(key: str) -> list[str]:
+    """The groups a dot-separated key is in, e.g. ['home', 'home.region'] for 'home.region.city'."""
+    parts = key.split(".")
+    return [".".join(parts[:length]) for length in range(1, len(parts))]
 
 
 # TODO: We might change some in class functions to private functions, instead of classmethod or staticmethod.
@@ -458,91 +459,60 @@ class LabelsGenerator:
                             translations=translations_dict[language],
                         )
 
-    @staticmethod
-    def label_rows_from_widgets(widgets: Widgets) -> list[LabelRow]:
-        """
-        Returns the labels of the survey definition's Widgets table, in source order:
-        one row per widget, in its section's namespace, with its row number in the
-        sheet (the Widgets table leaves out the inactive widgets).
-        """
-        return [
-            LabelRow(
-                row_number=row_number,
-                namespace=widget.section,
-                key=widget.question_name,
-                label=widget.label,
-                label_one=widget.label_one,
-            )
-            for row_number, widget in widgets.numbered()
-        ]
-
-    @staticmethod
-    def label_rows_from_labels(labels: Labels) -> list[LabelRow]:
-        """Returns the rows of the survey definition's Labels table, in source order."""
-        return [
-            LabelRow(
-                row_number=row_number,
-                namespace=label.namespace,
-                key=label.key,
-                label=label.label,
-                label_one=label.label_one,
-            )
-            for row_number, label in enumerate(labels, start=2)
-        ]
-
     @classmethod
-    def add_translations(
+    def add_rows_translations(
         cls,
-        label_rows: list[LabelRow],
-        labels_output_folder_path,
+        translation_rows: Iterable[TranslationRow],
         languages: tuple[str, ...],
+        translations_dict: dict[str, dict],
     ):
         """
-        Adds the translations of `label_rows` to the appropriate YAML files.
+        Adds the translations of `translation_rows` to `translations_dict`: an HTML
+        label formatted and with its gender context expanded, a plain text as is.
 
         Args:
-            label_rows (list[LabelRow]): The rows of one table, in source order.
-            labels_output_folder_path (str): The output folder path for the labels.
+            translation_rows (iterable of TranslationRow): The rows to add, in source
+                order.
             languages (tuple of str): The survey languages.
+            translations_dict (dict): The translations to update, by language, then
+                namespace, then dot-separated key.
         """
-        try:
-            processed_sections = set()  # Track processed sections
-            # Store translations for each language
-            translations_dict = {language: {} for language in languages}
-
-            for label_row in label_rows:
-                section = label_row.namespace
-                processed_sections.add(section)
-
-                # Add the translations of each language, expanding the gender context
-                for language in languages:
-                    label = label_row.label.get(language)
-                    label_one = label_row.label_one.get(language)
-                    for text, extra_suffix in ((label, ""), (label_one, "_one")):
-                        cls.add_gender_or_base_translations(
-                            language,
-                            section,
-                            label_row.key,
-                            cls.expand_gender(text),
-                            text,
-                            extra_suffix,
-                            label_row.row_number,
-                            translations_dict,
+        for row in translation_rows:
+            for language in languages:
+                if not row.is_html:
+                    text = row.label.get(language)
+                    if text:
+                        cls.__add_plain_translation(
+                            translations_dict[language], row, text
                         )
-
-            # Save all translations
-            for language, translations in translations_dict.items():
-                for section in processed_sections:
-                    cls.save_translations(
+                    continue
+                label = row.label.get(language)
+                label_one = row.label_one.get(language)
+                for text, extra_suffix in ((label, ""), (label_one, "_one")):
+                    cls.add_gender_or_base_translations(
                         language,
-                        section,
-                        labels_output_folder_path,
-                        translations,
+                        row.namespace,
+                        row.key,
+                        cls.expand_gender(text),
+                        text,
+                        extra_suffix,
+                        row.row_number,
+                        translations_dict,
                     )
 
-        except Exception as e:
-            print(f"Exception occurred in add_translations: {e}")
-            raise e
+    @classmethod
+    def __add_plain_translation(
+        cls, translations: dict, row: TranslationRow, text: str
+    ):
+        """Adds a plain text, unformatted, to one language's `translations`, unless its key is already there."""
+        namespace_translations = translations.setdefault(row.namespace, {})
+        if row.key in namespace_translations:
+            print(
+                f"Duplicate key found at {row.table_name} row {row.row_number}, "
+                f"namespace={row.namespace}, key={row.key}. Skipping this entry."
+            )
+            return
+        namespace_translations[row.key] = cls.string_to_yaml(text)
 
     @staticmethod
     def split_respecting_quotes(text, delimiter="/"):
@@ -719,57 +689,121 @@ class LabelsGenerator:
                 a[k] = v
         return a
 
-    # Function to generate the labels locales files
     @classmethod
-    def generate_labels(
-        cls,
-        survey_definition: SurveyDefinition,
-        labels_output_folder_path,
+    def translation_namespaces(cls, survey_definition: SurveyDefinition) -> set[str]:
+        """
+        The namespaces the tables of the survey definition write to, with the sections
+        of the inactive widgets: their old labels are deleted too.
+        """
+        known_sections = {section.section for section in survey_definition.sections}
+        return {row.namespace for row in survey_definition.translation_rows()} | {
+            section
+            for section in survey_definition.widgets.section_names()
+            if section in known_sections
+        }
+
+    @classmethod
+    def __check_no_overlapping_keys(
+        cls, translation_rows: list[TranslationRow], languages: tuple[str, ...]
     ):
         """
-        Generates the labels locales files, in the survey languages, from the survey
-        definition's Widgets and Labels tables.
+        Check that no key of a row overlaps a key of another table in its namespace:
+        the same key, or one inside the other (e.g. 'yesNo' and 'yesNo.yes'). One of
+        them would be dropped when writing the file. 'yesNo.yesterday' is only a
+        sibling of 'yesNo.yes'.
 
-        This function:
-        1. Collects all unique namespaces from both tables.
-        2. Deletes all YAML files for all namespaces/languages once before any processing.
-        3. Processes each table, merging translations into the same YAML files per namespace/language.
+        Raises:
+            ValueError: naming both rows and their keys.
+        """
+        # The keys of the tables already checked, and the groups they are in (e.g.
+        # 'yesNo' for 'yesNo.yes'), by namespace and key: the key and its row
+        checked_keys: dict[tuple[str, str], tuple[str, TranslationRow]] = {}
+        checked_groups: dict[tuple[str, str], tuple[str, TranslationRow]] = {}
+        table_keys: list[tuple[str, TranslationRow]] = []
+
+        for index, row in enumerate(translation_rows):
+            # Only the keys of different tables are compared: a table's keys are
+            # added once all its rows are checked
+            if index > 0 and translation_rows[index - 1].table_name != row.table_name:
+                for key, table_row in table_keys:
+                    checked_keys.setdefault(
+                        (table_row.namespace, key), (key, table_row)
+                    )
+                    for group in _key_groups(key):
+                        checked_groups.setdefault(
+                            (table_row.namespace, group), (key, table_row)
+                        )
+                table_keys.clear()
+
+            row_translations: dict[str, dict] = {language: {} for language in languages}
+            cls.add_rows_translations([row], languages, row_translations)
+            row_keys = {
+                key
+                for translations in row_translations.values()
+                for key in translations.get(row.namespace, {})
+            }
+            for key in sorted(row_keys):
+                overlapping = (
+                    checked_keys.get((row.namespace, key))
+                    or checked_groups.get((row.namespace, key))
+                    or next(
+                        (
+                            checked_keys[(row.namespace, group)]
+                            for group in _key_groups(key)
+                            if (row.namespace, group) in checked_keys
+                        ),
+                        None,
+                    )
+                )
+                if overlapping is not None:
+                    other_key, other_row = overlapping
+                    raise ValueError(
+                        f"{row.table_name} row {row.row_number}: the key '{key}' of "
+                        f"the {row.namespace} namespace overlaps '{other_key}', from "
+                        f"{other_row.table_name} row {other_row.row_number}: use "
+                        "another key"
+                    )
+                table_keys.append((key, row))
+
+    @classmethod
+    def generate_locales(
+        cls,
+        survey_definition: SurveyDefinition,
+        labels_output_folder_path: str,
+        namespaces: Iterable[str],
+    ):
+        """
+        Rewrite locales/<language>/<namespace>.yaml for each of `namespaces` and each
+        survey language, with the translations of every table of the survey
+        definition in this namespace (see SurveyDefinition.translation_rows).
+
+        The translations are all prepared before any file is deleted, so an error in
+        a table's rows (e.g. a key overlapping another table's) leaves the previous
+        files as they were. An error while writing the files can leave some of them
+        deleted or rewritten.
 
         Args:
-            survey_definition (SurveyDefinition): The already-validated survey definition.
-            labels_output_folder_path (str): The output folder path for the labels.
+            survey_definition: Already-validated survey definition.
+            labels_output_folder_path: The survey's locales folder.
+            namespaces: The namespaces to rewrite, e.g. the ones of the scripts that ran.
         """
-        try:
-            languages = survey_definition.languages
-            label_rows_by_table = [
-                cls.label_rows_from_widgets(survey_definition.widgets),
-                cls.label_rows_from_labels(survey_definition.labels),
-            ]
-
-            # Step 1: Collect all unique namespaces from both tables, with the sections
-            # of the inactive widgets: their old labels are deleted too.
-            known_sections = {section.section for section in survey_definition.sections}
-            all_sections = {
-                label_row.namespace
-                for label_rows in label_rows_by_table
-                for label_row in label_rows
-                if label_row.namespace
-            } | {
-                section
-                for section in survey_definition.widgets.section_names()
-                if section in known_sections
-            }
-
-            # Step 2: Delete all YAML files for all sections/languages ONCE before any processing
-            cls.delete_all_labels_yaml_files(
+        namespaces = set(namespaces)
+        languages = survey_definition.languages
+        translation_rows = [
+            row
+            for row in survey_definition.translation_rows()
+            if row.namespace in namespaces
+        ]
+        cls.__check_no_overlapping_keys(translation_rows, languages)
+        translations_dict: dict[str, dict] = {language: {} for language in languages}
+        cls.add_rows_translations(translation_rows, languages, translations_dict)
+        for namespace in sorted(namespaces):
+            cls.regenerate_labels_yaml_files(
                 labels_output_folder_path,
-                list(languages),
-                all_sections,
+                languages,
+                namespace,
+                {
+                    language: translations_dict[language].get(namespace, {})
+                    for language in languages
+                },
             )
-
-            # Step 3: Process each table and merge translations into the same files
-            for label_rows in label_rows_by_table:
-                cls.add_translations(label_rows, labels_output_folder_path, languages)
-        except Exception as e:
-            print(f"An error occurred: {e}")
-            raise e

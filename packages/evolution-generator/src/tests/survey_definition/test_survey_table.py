@@ -22,14 +22,19 @@ class _Row(BaseModel):
 class _TableWithoutWarnings(SurveyTable[_Row]):
     """Helper for the tests below, not a test itself.
 
-    A SurveyTable subclass that does not override warnings(), to check the
-    base class default.
+    A SurveyTable subclass that does not override warnings() nor
+    translation_rows(), to check the base class defaults.
     """
 
 
 def test_a_table_without_warnings_keeps_the_default():
     table = _TableWithoutWarnings([{"name": "home"}])
     assert table.warnings(languages=[]) == []
+
+
+def test_a_table_without_translations_keeps_the_default():
+    table = _TableWithoutWarnings([{"name": "home"}])
+    assert table.translation_rows(languages=["fr"]) == []
 
 
 def test_a_table_reads_like_the_list_of_its_rows():

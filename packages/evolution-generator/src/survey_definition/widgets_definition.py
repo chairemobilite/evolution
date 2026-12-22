@@ -39,7 +39,7 @@ from survey_definition.row_checks import (
     read_booleans,
     strip_blanks,
 )
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.table_checks import (
     collect_table_issues,
     fields_in_survey_languages,
@@ -1208,6 +1208,23 @@ class Widgets(SurveyTable[WidgetDefinition]):
                 for warning in widget.warnings
             ),
             *label_one_fallback_warnings(self.numbered(), "Widgets", languages),
+        ]
+
+    def translation_rows(self, languages: Sequence[str]) -> list[TranslationRow]:
+        """
+        Each widget's label, `<question_name>` in its section's namespace, with its
+        row number in the sheet (the table leaves out the inactive widgets).
+        """
+        return [
+            TranslationRow(
+                table_name="Widgets",
+                row_number=row_number,
+                namespace=widget.section,
+                key=widget.question_name,
+                label=widget.label,
+                label_one=widget.label_one,
+            )
+            for row_number, widget in self.numbered()
         ]
 
 

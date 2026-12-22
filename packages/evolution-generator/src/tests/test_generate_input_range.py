@@ -7,7 +7,9 @@ import pytest  # Testing framework
 import ruamel.yaml
 
 from helpers.generator_helpers import INDENT, load_survey_definition
+from scripts.generate_labels import LabelsGenerator
 from scripts.generate_input_range import generate_input_range
+from survey_definition.input_range_definition import INPUT_RANGE_LOCALES_NAMESPACE
 from survey_definition.excel_survey_definition_reader import ExcelSurveyDefinitionReader
 from survey_definition.survey_definition import SurveyDefinition
 
@@ -33,10 +35,10 @@ def _row(input_range_name: str = "confidentInputRange", **extra) -> dict:
 def _generate(tmp_path, rows: list[dict], languages=("fr", "en")) -> str:
     """Generate inputRange.tsx and its locales from `rows`, in the survey `languages`, and return the TypeScript."""
     output_file = tmp_path / "inputRange.tsx"
-    generate_input_range(
-        SurveyDefinition(languages=languages, input_ranges=rows),
-        str(output_file),
-        labels_output_folder_path=str(tmp_path / "locales"),
+    survey_definition = SurveyDefinition(languages=languages, input_ranges=rows)
+    generate_input_range(survey_definition, str(output_file))
+    LabelsGenerator.generate_locales(
+        survey_definition, str(tmp_path / "locales"), [INPUT_RANGE_LOCALES_NAMESPACE]
     )
     return output_file.read_text(encoding="utf-8")
 
@@ -78,10 +80,10 @@ def test_empty_table_writes_no_file_and_deletes_previous_locales(tmp_path):
         yaml_path.parent.mkdir(parents=True)
         yaml_path.write_text("oldSlider:\n    unit: '%'\n", encoding="utf-8")
 
-    generate_input_range(
-        SurveyDefinition(languages=("fr", "en")),
-        str(output_file),
-        labels_output_folder_path=str(tmp_path / "locales"),
+    survey_definition = SurveyDefinition(languages=("fr", "en"))
+    generate_input_range(survey_definition, str(output_file))
+    LabelsGenerator.generate_locales(
+        survey_definition, str(tmp_path / "locales"), [INPUT_RANGE_LOCALES_NAMESPACE]
     )
 
     assert not output_file.exists()
@@ -89,7 +91,8 @@ def test_empty_table_writes_no_file_and_deletes_previous_locales(tmp_path):
     assert not (tmp_path / "locales" / "en" / "inputRange.yaml").exists()
 
 
-def test_without_locales_folder_writes_only_the_typescript(tmp_path):
+def test_writes_only_the_typescript(tmp_path):
+    """The locales are written by LabelsGenerator.generate_locales."""
     output_file = tmp_path / "inputRange.tsx"
     generate_input_range(
         SurveyDefinition(languages=("fr", "en"), input_ranges=[_row()]),

@@ -2,8 +2,7 @@
 # This file is licensed under the MIT License.
 # License text available at https://opensource.org/licenses/MIT
 
-# Note: This script includes functions that generate the inputRange.tsx file and the
-# translations of the labels and units it translates with t().
+# Note: This script includes functions that generate the inputRange.tsx file.
 # These functions are intended to be invoked from the generate_survey.py script.
 from helpers.generator_helpers import (
     INDENT,
@@ -11,23 +10,12 @@ from helpers.generator_helpers import (
     generate_output_file,
     is_ts_file,
 )
-from scripts.generate_labels import LabelsGenerator
 from survey_definition.input_range_definition import (
     INPUT_RANGE_DEFAULT_COLOR,
     INPUT_RANGE_LOCALES_NAMESPACE,
     InputRangeDefinition,
 )
 from survey_definition.survey_definition import SurveyDefinition
-
-# The translated fields of a row, in the order of the generated labels, then the unit.
-# Each one's key in the namespace is `<input_range_name>.<field>`, e.g.
-# 'confidentInputRange.label_min', named like its column in the InputRange sheet.
-INPUT_RANGE_TRANSLATED_FIELDS: tuple[str, ...] = (
-    "label_min",
-    "label_middle",
-    "label_max",
-    "unit",
-)
 
 
 def _translation_key(input_range: InputRangeDefinition, field_name: str) -> str:
@@ -87,54 +75,22 @@ def generate_input_range_ts_code(input_range: InputRangeDefinition) -> str:
     return ts_code
 
 
-def input_range_translations(survey_definition: SurveyDefinition) -> dict[str, dict]:
-    """
-    The labels and units of the InputRange table, for locales/<language>/inputRange.yaml:
-    for each survey language, the YAML values by their dot-separated key in the
-    inputRange namespace.
-
-    Schema (per language file):
-      <input_range_name>:
-        label_min: <label>
-        label_middle: <label>  (only when set)
-        label_max: <label>
-        unit: <unit>  (only when set)
-
-    The labels and units are shown as plain text by the slider, so unlike the widget
-    labels, they get no HTML formatting (e.g. **bold**) nor gender context.
-    """
-    languages = survey_definition.languages
-    translations_by_language: dict[str, dict] = {language: {} for language in languages}
-    for input_range in survey_definition.input_ranges:
-        for field_name in INPUT_RANGE_TRANSLATED_FIELDS:
-            translations = getattr(input_range, field_name)
-            for language in languages:
-                if language in translations:
-                    translations_by_language[language][
-                        _translation_key(input_range, field_name)
-                    ] = LabelsGenerator.string_to_yaml(translations[language])
-    return translations_by_language
-
-
 # Function to generate inputRange.tsx
 def generate_input_range(
     survey_definition: SurveyDefinition,
     output_file: str,
-    labels_output_folder_path: str | None = None,
 ):
     """
-    Write inputRange.tsx (one exported slider configuration per row of the InputRange
-    table, for the InputRange widgets that use it) and, when
-    `labels_output_folder_path` is given, the labels and units it translates in
-    locales/<language>/inputRange.yaml (see input_range_translations).
+    Write inputRange.tsx: one exported slider configuration per row of the InputRange
+    table, for the InputRange widgets that use it (Widgets sheet's `inputRange` column).
     inputRange.tsx isn't written when the table is empty: no widget imports it then.
+    Its labels and units are written in locales/<language>/inputRange.yaml by
+    LabelsGenerator.generate_locales (see InputRanges.translation_rows).
 
     Args:
         survey_definition: Already-validated survey definition, read for its
-            InputRange table and its languages.
+            InputRange table.
         output_file: TypeScript file to write.
-        labels_output_folder_path: The survey's locales folder, or None to skip the
-            labels and units.
     """
     try:
         is_ts_file(output_file)  # Check if the output file is an TypeScript file
@@ -151,16 +107,6 @@ def generate_input_range(
                 ts_code += generate_input_range_ts_code(input_range)
 
             generate_output_file(ts_code, output_file)
-
-        # Rewrite locales/<language>/inputRange.yaml from scratch, so the labels of
-        # removed rows don't stay behind (an empty table only deletes the previous ones)
-        if labels_output_folder_path is not None:
-            LabelsGenerator.regenerate_labels_yaml_files(
-                labels_output_folder_path,
-                survey_definition.languages,
-                INPUT_RANGE_LOCALES_NAMESPACE,
-                input_range_translations(survey_definition),
-            )
 
     except Exception as e:
         # Handle any other exceptions that might occur during script execution

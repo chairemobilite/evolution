@@ -30,7 +30,7 @@ from survey_definition.row_checks import (
     read_booleans,
     strip_blanks,
 )
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.table_checks import (
     collect_table_issues,
     fields_in_survey_languages,
@@ -52,6 +52,10 @@ CHOICE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
 # Prefixes of the translated fields: one per language, e.g. label::fr, label_one::en.
 CHOICE_LABEL_FIELD_PREFIX = "label::"
 CHOICE_LABEL_ONE_FIELD_PREFIX = "label_one::"
+
+# The locales namespace of the choice labels: locales/<language>/choices.yaml, written
+# by LabelsGenerator.generate_locales. Labels rows can add other keys to it.
+CHOICES_LOCALES_NAMESPACE = "choices"
 
 
 class ChoiceDefinition(BaseModel):
@@ -359,6 +363,24 @@ class Choices(SurveyTable[ChoiceDefinition]):
         for choice in self.root:
             groups.setdefault(choice.choices_name, []).append(choice)
         return groups
+
+    def translation_rows(self, languages: Sequence[str]) -> list[TranslationRow]:
+        """
+        The label of each choice, `<choicesName>.<value>` in the choices namespace. A
+        spread row has none: its labels are the spread list's.
+        """
+        return [
+            TranslationRow(
+                table_name="Choices",
+                row_number=row_number,
+                namespace=CHOICES_LOCALES_NAMESPACE,
+                key=f"{choice.choices_name}.{choice.value}",
+                label=choice.label,
+                label_one=choice.label_one,
+            )
+            for row_number, choice in enumerate(self.root, start=2)
+            if choice.spread_choices_name is None
+        ]
 
     def values_by_name(self) -> dict[str, list[str]]:
         """

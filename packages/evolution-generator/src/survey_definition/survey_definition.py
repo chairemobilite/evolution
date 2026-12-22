@@ -31,7 +31,7 @@ from survey_definition.conditionals_definition import Conditionals
 from survey_definition.input_range_definition import InputRanges
 from survey_definition.labels_definition import Labels
 from survey_definition.sections_definition import Sections
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.widgets_definition import Widgets
 
 # A language code: two lowercase letters, optionally followed by a region, e.g. 'fr' or
@@ -232,6 +232,26 @@ class SurveyDefinition(BaseModel):
             for field_name in type(self).model_fields
             if isinstance(table := getattr(self, field_name), SurveyTable)
             for warning in table.warnings(self.languages)
+        ]
+
+    def translation_rows(self) -> list[TranslationRow]:
+        """
+        The texts to translate in the locales files, of every table (see
+        SurveyTable.translation_rows): table by table, in the order the tables are
+        declared, but the Labels table last, as its rows add keys to the namespaces of
+        the other tables.
+        """
+        tables = [
+            table
+            for field_name in type(self).model_fields
+            if isinstance(table := getattr(self, field_name), SurveyTable)
+        ]
+        # A stable sort: the other tables keep their order
+        tables.sort(key=lambda table: isinstance(table, Labels))
+        return [
+            translation_row
+            for table in tables
+            for translation_row in table.translation_rows(self.languages)
         ]
 
 

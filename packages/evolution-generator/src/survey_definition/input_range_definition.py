@@ -12,6 +12,7 @@
 # See survey_definition.py for the
 # bundle of all tables, and scripts/generate_input_range.py for TypeScript generation.
 
+from collections.abc import Sequence
 from typing import Any, Literal, Self
 
 from pydantic import (
@@ -29,7 +30,7 @@ from survey_definition.row_checks import (
     read_whole_numbers,
     strip_blanks,
 )
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.table_checks import (
     collect_table_issues,
     fields_in_survey_languages,
@@ -69,8 +70,18 @@ InputRangeColor = Literal[
 INPUT_RANGE_DEFAULT_COLOR: InputRangeColor = "blue"
 
 # The locales namespace of the labels and units: locales/<language>/inputRange.yaml,
-# written by scripts/generate_input_range.py.
+# written by LabelsGenerator.generate_locales. Labels rows can add other keys to it.
 INPUT_RANGE_LOCALES_NAMESPACE = "inputRange"
+
+# The translated fields of a row, in the order of the generated labels, then the unit.
+# Each one's key in the namespace is `<input_range_name>.<field>`, e.g.
+# 'confidentInputRange.label_min', named like its column in the InputRange sheet.
+INPUT_RANGE_TRANSLATED_FIELDS: tuple[str, ...] = (
+    "label_min",
+    "label_middle",
+    "label_max",
+    "unit",
+)
 
 
 class InputRangeDefinition(BaseModel):
@@ -226,3 +237,23 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
                     raise ValueError("\n".join(issues))
                 return handler(input_ranges)
         return handler(rows)
+
+    def translation_rows(self, languages: Sequence[str]) -> list[TranslationRow]:
+        """
+        The labels and unit of each slider that has them,
+        `<input_range_name>.<field>` in the inputRange namespace (see
+        INPUT_RANGE_TRANSLATED_FIELDS). The slider shows them as plain text.
+        """
+        return [
+            TranslationRow(
+                table_name="InputRange",
+                row_number=row_number,
+                namespace=INPUT_RANGE_LOCALES_NAMESPACE,
+                key=f"{input_range.input_range_name}.{field_name}",
+                label=getattr(input_range, field_name),
+                is_html=False,
+            )
+            for row_number, input_range in enumerate(self.root, start=2)
+            for field_name in INPUT_RANGE_TRANSLATED_FIELDS
+            if getattr(input_range, field_name)
+        ]

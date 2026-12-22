@@ -627,6 +627,8 @@ In the context of your survey logic, labels play a crucial role in presenting qu
 | label_one::fr | French label for one person           | string |
 | label_one::en | English label for one person          | string |
 
+> **Note:** A label can add a key to any namespace, including a section's (e.g. `household`, next to the widget labels) or one generated from another sheet (`choices`, `sectionConfigs`, `inputRange`). A script rewrites the locales files it writes to, each whole with the translations of every sheet: `--only choices` rewrites `choices.yaml` with the Choices and Labels rows, but not `household.yaml`; `--only labels` rewrites every namespace. A key that another sheet already writes in the namespace, or that would contain or be inside one of its keys (e.g. `yesNo` when the Choices sheet generates `yesNo.yes`, or `q1.help` next to the widget `q1`), is refused.
+
 ### Labels Example
 
 In this example, we define a label for the question `introduction.whichOrganization`. Labels are used to present questions to respondents in different languages. In this case, we provide translations for both French and English, as well as special labels for the one-person case. The text within the double asterisks `**` will be displayed in bold. The corresponding YAML output for the English translation is also shown.

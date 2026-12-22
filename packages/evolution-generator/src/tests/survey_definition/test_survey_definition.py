@@ -393,3 +393,67 @@ class TestSurveyDefinitionWarnings:
             "Labels warning",
             *survey_definition.widgets.warnings(survey_definition.languages),
         ]
+
+
+class TestSurveyDefinitionTranslationRows:
+    def test_gathers_every_table_with_the_labels_last(self):
+        """The Labels rows add keys to the namespaces of the other tables."""
+        survey_definition = SurveyDefinition(
+            languages=("fr",),
+            sections=[
+                {
+                    "section": "home",
+                    "in_nav": True,
+                    "abbreviation": "HM_",
+                    "title_fr": "Domicile",
+                }
+            ],
+            labels=[{"namespace": "home", "key": "intro", "label::fr": "Bienvenue"}],
+            choices=[{"choicesName": "yesNo", "value": "yes", "label::fr": "Oui"}],
+            input_ranges=[
+                {
+                    "input_range_name": "slider",
+                    "label_min::fr": "Min",
+                    "label_max::fr": "Max",
+                    "min_value": 0,
+                    "max_value": 10,
+                }
+            ],
+            widgets=[
+                {
+                    "question_name": "q1",
+                    "input_type": "String",
+                    "active": True,
+                    "section": "home",
+                    "path": "home.q1",
+                    "label::fr": "Question",
+                }
+            ],
+        )
+
+        assert [
+            (row.table_name, row.row_number, row.namespace, row.key, row.is_html)
+            for row in survey_definition.translation_rows()
+        ] == [
+            ("Sections", 2, "sectionConfigs", "home.title", False),
+            ("Choices", 2, "choices", "yesNo.yes", True),
+            ("InputRange", 2, "inputRange", "slider.label_min", False),
+            ("InputRange", 2, "inputRange", "slider.label_max", False),
+            ("Widgets", 2, "home", "q1", True),
+            ("Labels", 2, "home", "intro", True),
+        ]
+
+    def test_leaves_out_the_spread_choices_and_the_sections_without_titles(self):
+        """A spread row's labels are the spread list's; a section without a title gets none."""
+        survey_definition = SurveyDefinition(
+            languages=("fr",),
+            sections=[{"section": "home", "in_nav": False, "abbreviation": "HM_"}],
+            choices=[
+                {"choicesName": "yesNo", "value": "yes", "label::fr": "Oui"},
+                {"choicesName": "yesNoMaybe", "spreadChoicesName": "yesNo"},
+            ],
+        )
+
+        assert [row.key for row in survey_definition.translation_rows()] == [
+            "yesNo.yes"
+        ]

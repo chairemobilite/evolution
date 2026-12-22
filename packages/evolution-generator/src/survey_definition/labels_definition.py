@@ -21,7 +21,7 @@ from pydantic import (
 )
 
 from survey_definition.row_checks import collect_language_fields, strip_blanks
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.table_checks import (
     collect_table_issues,
     fields_in_survey_languages,
@@ -56,7 +56,9 @@ class LabelDefinition(BaseModel):
 
     Attributes:
         namespace: Translation namespace of this label, i.e. the locales file it is
-            written to (locales/<language>/<namespace>.yaml). Required.
+            written to (locales/<language>/<namespace>.yaml). Required. It can be
+            a namespace generated from another sheet (e.g. choices), as long as the
+            key isn't one that sheet generates.
         key: Key of this label in its namespace. Required.
         label: The label by language, read from the `label::<language>` fields (e.g.
             {"fr": "Bonjour", "en": "Hello"}). Required, in every survey language.
@@ -154,3 +156,17 @@ class Labels(SurveyTable[LabelDefinition]):
         return label_one_fallback_warnings(
             enumerate(self.root, start=2), "Labels", languages
         )
+
+    def translation_rows(self, languages: Sequence[str]) -> list[TranslationRow]:
+        """Each row's label, `<key>` in its namespace."""
+        return [
+            TranslationRow(
+                table_name="Labels",
+                row_number=row_number,
+                namespace=label.namespace,
+                key=label.key,
+                label=label.label,
+                label_one=label.label_one,
+            )
+            for row_number, label in enumerate(self.root, start=2)
+        ]
