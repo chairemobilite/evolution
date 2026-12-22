@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin: the interview summary shows translated labels instead of the raw values for the gender, sex, occupation, reasons for no work or school trip, segment modes, driver types and paid parking. The gender labels can depend on the age of the person with i18next interval plurals (`female_interval`, `male_interval`): a person under 16 is a girl or a boy by default (fixes [#2281](https://github.com/chairemobilite/evolution/issues/2281))
 - **Breaking** Radio widgets: `customChoice` and `customPath` must be set together (fixes [#2175](https://github.com/chairemobilite/evolution/issues/2175))
 - **Breaking** The `widgetSwitchPerson` button action now navigates to the `personsTrips` section instead of the `selectPerson`. Surveys with a `selectPerson` section will have to move the widgets to the `personsTrips` section.
+- **Breaking** Generator: the InputRange labels and units are written in `locales/<language>/inputRange.yaml` and translated with `t()` in `inputRange.tsx`. An InputRange's `formatLabel` receives the `t` function, as `formatLabel(value, t)`, to translate the unit of the value (fixes [#2165](https://github.com/chairemobilite/evolution/issues/2165))
 
 ### Deprecated
 

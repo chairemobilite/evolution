@@ -71,19 +71,16 @@ def _generate_section_titles_locales(
                 f"{section_definition.section}.title"
             ] = LabelsGenerator.string_to_yaml(section_definition.title[language])
 
-    # Delete existing files first to avoid stale keys if some sections are removed
-    LabelsGenerator.delete_all_labels_yaml_files(
-        labels_output_folder_path=labels_output_folder_path,
-        languages=list(languages),
-        sections=[SECTION_TITLES_NAMESPACE],
+    # Rewrite the files from scratch, so the titles of removed sections don't stay behind
+    LabelsGenerator.regenerate_labels_yaml_files(
+        labels_output_folder_path,
+        languages,
+        SECTION_TITLES_NAMESPACE,
+        {
+            language: translations[SECTION_TITLES_NAMESPACE]
+            for language, translations in translations_dict.items()
+        },
     )
-    for language, translations in translations_dict.items():
-        LabelsGenerator.save_translations(
-            language,
-            SECTION_TITLES_NAMESPACE,
-            labels_output_folder_path,
-            translations,
-        )
 
 
 # Function to generate sectionConfigs.ts for each section

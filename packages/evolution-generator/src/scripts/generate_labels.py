@@ -171,6 +171,40 @@ class LabelsGenerator:
                         raise e
 
     @classmethod
+    def regenerate_labels_yaml_files(
+        cls,
+        labels_output_folder_path: str,
+        languages: tuple[str, ...],
+        namespace: str,
+        translations_by_language: dict[str, dict],
+    ):
+        """
+        Rewrite locales/<language>/<namespace>.yaml for each survey language from scratch.
+
+        The previous files are deleted first, so the keys of removed rows don't stay
+        behind, and a language without translations gets no file.
+
+        Args:
+            labels_output_folder_path: The survey's locales folder.
+            languages: The survey languages.
+            namespace: The locales namespace, e.g. 'choices'.
+            translations_by_language: For each language, the YAML values by their
+                dot-separated key in the namespace, e.g. {'fr': {'home.title': 'Domicile'}}.
+        """
+        cls.delete_all_labels_yaml_files(
+            labels_output_folder_path=labels_output_folder_path,
+            languages=list(languages),
+            sections=[namespace],
+        )
+        for language in languages:
+            cls.save_translations(
+                language,
+                namespace,
+                labels_output_folder_path,
+                {namespace: translations_by_language.get(language, {})},
+            )
+
+    @classmethod
     def add_translation(
         cls, language, section, labelKey, value, rowNumber, translations
     ):

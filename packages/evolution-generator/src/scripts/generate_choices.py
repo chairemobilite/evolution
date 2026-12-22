@@ -203,21 +203,16 @@ def _generate_choices_yaml_locales(
 
             rowNumber += 1  # Increment row number
 
-    # Delete existing files first to avoid stale keys if some choices are removed
-    LabelsGenerator.delete_all_labels_yaml_files(
-        labels_output_folder_path=labels_output_folder_path,
-        languages=list(languages),
-        sections=["choices"],
+    # Rewrite the files from scratch, so the keys of removed choices don't stay behind
+    LabelsGenerator.regenerate_labels_yaml_files(
+        labels_output_folder_path,
+        languages,
+        "choices",
+        {
+            language: translations.get("choices", {})
+            for language, translations in translations_dict.items()
+        },
     )
-
-    # Save translations
-    for language, translations in translations_dict.items():
-        LabelsGenerator.save_translations(
-            language,
-            "choices",
-            labels_output_folder_path,
-            translations,
-        )
 
 
 # Function to generate choices.tsx
