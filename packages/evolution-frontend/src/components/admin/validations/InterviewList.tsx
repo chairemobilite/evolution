@@ -21,6 +21,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { _isBlank } from 'chaire-lib-common/lib/utils/LodashExtensions';
 import { InterviewStatusAttributesBase } from 'evolution-common/lib/services/questionnaire/types';
 import * as Status from 'chaire-lib-common/lib/utils/Status';
+import type { InterviewListPosition } from '../../../services/admin/interviewListNavigation';
 import { getInterviewListRowClassName } from '../../../services/admin/reviewDecisionStatusHelper';
 
 export type Filter = {
@@ -41,6 +42,8 @@ interface InterviewListProps {
     pageCount: number;
     itemCount: number;
     initialSortBy: { id: string; desc?: boolean }[];
+    /** Position in the whole list of an interview to open: the list turns to its page, whose fetch opens it */
+    positionToOpen?: InterviewListPosition;
     interviewListChange: (show: boolean) => void;
     showInterviewList: boolean;
     validationInterview: InterviewStatusAttributesBase | null;
@@ -90,7 +93,9 @@ const InterviewList = (props: InterviewListProps) => {
             manualFilters: true,
             // Sort handled by the query to the server
             manualSortBy: true,
-            pageCount: props.pageCount
+            pageCount: props.pageCount,
+            // Given to the cells, which find the position of the neighbours of a row in the whole list
+            itemCount: props.itemCount
         },
         useFilters,
         useSortBy,
@@ -101,6 +106,21 @@ const InterviewList = (props: InterviewListProps) => {
     React.useEffect(() => {
         props.fetchData({ pageIndex, pageSize, filters, sortBy });
     }, [props.fetchData, pageIndex, pageSize, filters, sortBy]);
+
+    // Turns to the page holding the interview the review page asks for, under the current number of
+    // interviews per page. Fetching that page opens the interview.
+    React.useEffect(() => {
+        if (props.positionToOpen === undefined) {
+            return;
+        }
+        const targetPageIndex = Math.floor(props.positionToOpen.position / pageSize);
+        if (targetPageIndex === pageIndex) {
+            // The list already shows that page: fetch it again, so that its interview opens
+            props.fetchData({ pageIndex, pageSize, filters, sortBy });
+        } else {
+            gotoPage(targetPageIndex);
+        }
+    }, [props.positionToOpen]);
 
     const handleSortingChange = (columnId: string, sortOrder = 'asc') => {
         // TODO: handle multi-cooumns sorting

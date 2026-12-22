@@ -32,13 +32,21 @@ import {
     withLiveInterviewStatuses,
     type InterviewLiveStatusByUuid
 } from '../../../services/admin/interviewListLiveStatus';
+import { getInterviewNeighbours, type InterviewListPosition } from '../../../services/admin/interviewListNavigation';
 
 interface InterviewListComponentProps {
     onInterviewSummaryChanged: (uuid: string, prevUuid?: string, nextUuid?: string) => void;
+    /** Gives the neighbours of the open interview again, once the list is sorted or filtered anew */
+    onOpenInterviewNeighboursChanged?: (prevUuid?: string, nextUuid?: string) => void;
     initialSortBy: { id: string; desc?: boolean }[];
     interviewListChange: (show: boolean) => void;
     showInterviewList: boolean;
     validationInterview: any;
+    /**
+     * Turns the list to the page holding this position of the whole list, then opens the interview
+     * there, if the list still has the same number of interviews
+     */
+    positionToOpen?: InterviewListPosition;
     dispatch: Dispatch;
 }
 
@@ -46,6 +54,8 @@ type CellArgs = {
     value: any;
     data?: any;
     row?: any;
+    itemCount?: number;
+    state?: { pageIndex: number; pageSize: number };
 };
 
 const InterviewListComponent: React.FunctionComponent<InterviewListComponentProps> = (
@@ -58,6 +68,17 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
     const [totalCount, setTotalCount] = React.useState(0);
     const [pageCount, setPageCount] = React.useState(0);
     const fetchIdRef = React.useRef(0);
+    // Position of the interview to open, until the next response of the list answers the request
+    const pendingPositionRef = React.useRef<InterviewListPosition | undefined>(undefined);
+    React.useEffect(() => {
+        pendingPositionRef.current = props.positionToOpen;
+    }, [props.positionToOpen]);
+    // Sort and filters of the last list received, to tell when the order of the list changes
+    const lastQueryRef = React.useRef<string | undefined>(undefined);
+    const openInterviewUuidRef = React.useRef<string | undefined>(undefined);
+    React.useEffect(() => {
+        openInterviewUuidRef.current = props.validationInterview?.uuid;
+    }, [props.validationInterview?.uuid]);
     // The rows are a snapshot taken when the list was fetched. Reviewing an interview beside the
     // list changes its status right away, so those changes are kept here and applied to the rows,
     // sparing the reviewer a page reload. They are kept for the whole visit: the reviewer sees
@@ -124,6 +145,7 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
 
         // Make a query string from the filters
         const dataFilters = buildFilters(filters);
+        const query = JSON.stringify({ sortBy, ...dataFilters });
 
         try {
             const response = await fetch('/api/validationList', {
@@ -158,6 +180,44 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
                 setData(data);
                 setPageCount(pageCount);
                 setTotalCount(totalCount);
+                const isNewOrder = lastQueryRef.current !== undefined && lastQueryRef.current !== query;
+                lastQueryRef.current = query;
+                const positionToOpen = pendingPositionRef.current;
+                // A list with another number of interviews changed on the server since the position was
+                // taken, and the position may then hold another interview: nothing opens, and the
+                // reviewer chooses on the page shown
+                const rowIndex =
+                    positionToOpen === undefined || positionToOpen.listCount !== totalCount
+                        ? -1
+                        : positionToOpen.position - pageIndex * pageSize;
+                if (rowIndex >= 0 && rowIndex < data.length) {
+                    const { prevUuid, nextUuid } = getInterviewNeighbours({
+                        rowIndex,
+                        rowUuids: data.map((interview) => interview.uuid),
+                        pageIndex,
+                        pageSize,
+                        listCount: totalCount
+                    });
+                    props.onInterviewSummaryChanged(data[rowIndex].uuid, prevUuid, nextUuid);
+                } else if (openInterviewUuidRef.current !== undefined) {
+                    // The neighbours of the open interview are found again whenever a page shows it,
+                    // since the list may come in a new order or have changed. A new order, or a
+                    // position that could not be opened, drops them otherwise, the place of the
+                    // interview being unknown then, until a page shows it.
+                    const openRowIndex = data.findIndex((interview) => interview.uuid === openInterviewUuidRef.current);
+                    if (openRowIndex !== -1) {
+                        const { prevUuid, nextUuid } = getInterviewNeighbours({
+                            rowIndex: openRowIndex,
+                            rowUuids: data.map((interview) => interview.uuid),
+                            pageIndex,
+                            pageSize,
+                            listCount: totalCount
+                        });
+                        props.onOpenInterviewNeighboursChanged?.(prevUuid, nextUuid);
+                    } else if (isNewOrder || positionToOpen !== undefined) {
+                        props.onOpenInterviewNeighboursChanged?.(undefined, undefined);
+                    }
+                }
             } else {
                 console.error('Invalid response code from server: ', response.status);
                 handleHttpOtherResponseCode(response.status, props.dispatch);
@@ -169,6 +229,9 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
         } finally {
             if (fetchId === fetchIdRef.current) {
                 setLoading(false);
+                // Answered, even with an error or without the interview: a later fetch of the list,
+                // to sort or filter it, must not open an interview the reviewer did not ask for
+                pendingPositionRef.current = undefined;
             }
         }
     }, []);
@@ -325,10 +388,14 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
             },
             {
                 accessor: 'uuid',
-                Cell: ({ data, row, value }: CellArgs) => {
-                    // TODO Do we want to continue navigating beyond the current page? If so, implement it
-                    const prevUuid = row.index > 0 ? data[row.index - 1].uuid : '';
-                    const nextUuid = row.index < data.length - 1 ? data[row.index + 1].uuid : '';
+                Cell: ({ data, row, value, itemCount, state }: CellArgs) => {
+                    const { prevUuid = '', nextUuid = '' } = getInterviewNeighbours({
+                        rowIndex: row.index,
+                        rowUuids: data.map((interview) => interview.uuid),
+                        pageIndex: state?.pageIndex ?? 0,
+                        pageSize: state?.pageSize ?? data.length,
+                        listCount: itemCount ?? data.length
+                    });
                     return (
                         <a
                             href=""
@@ -376,6 +443,7 @@ const InterviewListComponent: React.FunctionComponent<InterviewListComponentProp
             pageCount={pageCount}
             itemCount={totalCount}
             initialSortBy={props.initialSortBy}
+            positionToOpen={props.positionToOpen}
             runBatchAudits={runBatchAudits}
             batchAuditLoading={batchAuditLoading}
             batchAuditResult={batchAuditResult}
