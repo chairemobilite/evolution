@@ -17,8 +17,8 @@ import MagicLinkVerifyPage from 'chaire-lib-frontend/lib/components/forms/auth/p
 import CheckMagicEmailPage from 'chaire-lib-frontend/lib/components/forms/auth/passwordless/CheckMagicEmail';
 import Survey from '../hoc/SurveyWithErrorBoundary';
 import PrivateRoute from 'chaire-lib-frontend/lib/components/routers/PrivateRoute';
-import PublicRoute from 'chaire-lib-frontend/lib/components/routers/PublicRoute';
 import ConsentedRoute from './ConsentedRoute';
+import ParticipantPublicRoute from './ParticipantPublicRoute';
 import ParticipantRootLayout from './ParticipantRootLayout';
 
 /**
@@ -35,27 +35,27 @@ const getParticipantSurveyRoutes = (): RouteObject[] => [
             },
             {
                 path: '/magic/verify',
-                element: <PublicRoute component={MagicLinkVerifyPage} path="/magic/verify" />
+                element: <ParticipantPublicRoute component={MagicLinkVerifyPage} path="/magic/verify" />
             },
             {
                 path: '/checkMagicEmail',
-                element: <PublicRoute component={CheckMagicEmailPage} path="/checkMagicEmail" />
+                element: <ParticipantPublicRoute component={CheckMagicEmailPage} path="/checkMagicEmail" />
             },
             {
                 path: '/unauthorized',
-                element: <PublicRoute component={UnauthorizedPage} path="/unauthorized" />
+                element: <ParticipantPublicRoute component={UnauthorizedPage} path="/unauthorized" />
             },
             {
                 path: '/error',
-                element: <PublicRoute component={SurveyErrorPage} path="/error" />
+                element: <ParticipantPublicRoute component={SurveyErrorPage} path="/error" />
             },
             {
                 path: '/',
-                element: <PublicRoute component={HomePage} path="/" />
+                element: <ParticipantPublicRoute component={HomePage} path="/" />
             },
             {
                 path: '/home',
-                element: <PublicRoute component={HomePage} path="/home" />
+                element: <ParticipantPublicRoute component={HomePage} path="/home" />
             },
             {
                 path: '/unavailable',
@@ -71,7 +71,7 @@ const getParticipantSurveyRoutes = (): RouteObject[] => [
             },
             {
                 path: '/*',
-                element: <PublicRoute component={NotFoundPage} path="/*" />
+                element: <ParticipantPublicRoute component={NotFoundPage} path="/*" />
             }
         ]
     }

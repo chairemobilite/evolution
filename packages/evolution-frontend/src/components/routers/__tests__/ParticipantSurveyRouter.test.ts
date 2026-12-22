@@ -20,14 +20,14 @@ jest.mock('chaire-lib-frontend/lib/components/routers/PrivateRoute', () => ({
     default: () => React.createElement('div', null, 'PrivateRoute')
 }));
 
-jest.mock('chaire-lib-frontend/lib/components/routers/PublicRoute', () => ({
-    __esModule: true,
-    default: () => React.createElement('div', null, 'PublicRoute')
-}));
-
 jest.mock('../ConsentedRoute', () => ({
     __esModule: true,
     default: () => React.createElement('div', null, 'ConsentedRoute')
+}));
+
+jest.mock('../ParticipantPublicRoute', () => ({
+    __esModule: true,
+    default: () => React.createElement('div', null, 'ParticipantPublicRoute')
 }));
 
 // Mock page components
@@ -111,15 +111,15 @@ describe('getParticipantSurveyRoutes', () => {
         });
     });
 
-    const expectedRoutes: Array<{ path: string; wrapperType: 'PublicRoute' | 'PrivateRoute' | 'ConsentedRoute' }> = [
+    const expectedRoutes: Array<{ path: string; wrapperType: 'ParticipantPublicRoute' | 'PrivateRoute' | 'ConsentedRoute' }> = [
         { path: '/login', wrapperType: 'ConsentedRoute' },
-        { path: '/magic/verify', wrapperType: 'PublicRoute' },
-        { path: '/checkMagicEmail', wrapperType: 'PublicRoute' },
-        { path: '/unauthorized', wrapperType: 'PublicRoute' },
-        { path: '/error', wrapperType: 'PublicRoute' },
-        { path: '/', wrapperType: 'PublicRoute' },
-        { path: '/home', wrapperType: 'PublicRoute' },
-        { path: '/*', wrapperType: 'PublicRoute' },
+        { path: '/magic/verify', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/checkMagicEmail', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/unauthorized', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/error', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/home', wrapperType: 'ParticipantPublicRoute' },
+        { path: '/*', wrapperType: 'ParticipantPublicRoute' },
         { path: '/unavailable', wrapperType: 'PrivateRoute' },
         { path: '/survey/:sectionShortname', wrapperType: 'PrivateRoute' },
         { path: '/survey', wrapperType: 'PrivateRoute' },
@@ -149,8 +149,8 @@ describe('getParticipantSurveyRoutes', () => {
                 unmount();
 
                 if (textContent.includes('ConsentedRoute')) return 'ConsentedRoute';
+                if (textContent.includes('ParticipantPublicRoute')) return 'ParticipantPublicRoute';
                 if (textContent.includes('PrivateRoute')) return 'PrivateRoute';
-                if (textContent.includes('PublicRoute')) return 'PublicRoute';
                 return 'Unknown';
             };
 
