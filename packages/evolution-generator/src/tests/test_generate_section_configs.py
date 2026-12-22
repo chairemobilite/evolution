@@ -9,10 +9,12 @@ from helpers.generator_helpers import (
     INDENT,
     add_generator_comment,
 )
+from scripts.generate_labels import LabelsGenerator
 from scripts.generate_section_configs import (
     _section_conditional_ts_expression,
     generate_section_configs,
 )
+from survey_definition.sections_definition import SECTION_TITLES_NAMESPACE
 from survey_definition.survey_definition import SurveyDefinition
 
 IND = INDENT
@@ -265,10 +267,9 @@ def test_generate_section_configs_writes_the_titles_as_translations(
         (tmp_path / "sections" / section).mkdir(parents=True)
     locales = tmp_path / "locales"
 
-    generate_section_configs(
-        survey_definition,
-        str(tmp_path / "sections"),
-        labels_output_folder_path=str(locales),
+    generate_section_configs(survey_definition, str(tmp_path / "sections"))
+    LabelsGenerator.generate_locales(
+        survey_definition, str(locales), [SECTION_TITLES_NAMESPACE]
     )
 
     generated = (tmp_path / "sections" / "home" / "sectionConfigs.ts").read_text(
@@ -319,8 +320,9 @@ def test_generate_section_configs_replaces_stale_section_titles(tmp_path: Path) 
         ],
     )
 
-    generate_section_configs(
-        survey_definition, str(tmp_path), labels_output_folder_path=str(locales)
+    generate_section_configs(survey_definition, str(tmp_path))
+    LabelsGenerator.generate_locales(
+        survey_definition, str(locales), [SECTION_TITLES_NAMESPACE]
     )
 
     french = (locales / "fr" / "sectionConfigs.yaml").read_text(encoding="utf-8")

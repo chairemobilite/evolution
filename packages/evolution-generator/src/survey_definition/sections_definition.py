@@ -11,6 +11,7 @@
 # This module only defines the shape and the checks; it does not read any input source.
 # See survey_definition.py for the bundle of all tables.
 
+from collections.abc import Sequence
 from typing import Any, Self
 
 from pydantic import (
@@ -28,7 +29,7 @@ from survey_definition.row_checks import (
     read_booleans,
     strip_blanks,
 )
-from survey_definition.survey_table import SurveyTable
+from survey_definition.survey_table import SurveyTable, TranslationRow
 from survey_definition.table_checks import (
     collect_table_issues,
     fields_in_survey_languages,
@@ -54,6 +55,12 @@ _SECTION_BOOLEAN_FIELD_NAMES = ("in_nav", "template", "has_preload")
 
 # Prefix of the title fields: one per survey language, e.g. title_fr, title_en.
 SECTION_TITLE_FIELD_PREFIX = "title_"
+
+# The locales namespace of the section titles, named after the sectionConfigs.ts files
+# that read them: locales/<language>/sectionConfigs.yaml, holding `<section>.title` for
+# each section that has a title, written by LabelsGenerator.generate_locales. Labels rows
+# can add other keys to it.
+SECTION_TITLES_NAMESPACE = "sectionConfigs"
 
 
 class SectionDefinition(BaseModel):
@@ -208,6 +215,13 @@ class SectionDefinition(BaseModel):
                 )
         return self
 
+    def has_titles(self, languages: Sequence[str]) -> bool:
+        """
+        Whether the section has a title in every survey language: only then does it
+        get a title (and a navigation menu item).
+        """
+        return all(self.title.get(language) for language in languages)
+
 
 class Sections(SurveyTable[SectionDefinition]):
     """
@@ -287,3 +301,21 @@ class Sections(SurveyTable[SectionDefinition]):
         if issues:
             raise ValueError("\n".join(issues))
         return self
+
+    def translation_rows(self, languages: Sequence[str]) -> list[TranslationRow]:
+        """
+        The title of each section that has one, `<section>.title` in the
+        sectionConfigs namespace. The titles are plain text.
+        """
+        return [
+            TranslationRow(
+                table_name="Sections",
+                row_number=row_number,
+                namespace=SECTION_TITLES_NAMESPACE,
+                key=f"{section.section}.title",
+                label=section.title,
+                is_html=False,
+            )
+            for row_number, section in enumerate(self.root, start=2)
+            if section.has_titles(languages)
+        ]
