@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Home page: the header's "Login" link is hidden until the participant consents, as the login page can't be reached before that (fixes [#1831](https://github.com/chairemobilite/evolution/issues/1831))
+- Participant app: the header of the pages outside the survey (home, login, errors, magic link, not found) no longer shows a "Login" link, which did nothing before the participant consented. It shows the title, the logout button when the participant is logged in and the language buttons (fixes [#1831](https://github.com/chairemobilite/evolution/issues/1831))
 - Generator: the `customLabels` widget parameter is read whatever the case of its name, like the other parameters (fixes [#1615](https://github.com/chairemobilite/evolution/issues/1615))
 - Generator: true/false columns accept TRUE/FALSE written as text and 1/0 in every sheet (fixes [#2219](https://github.com/chairemobilite/evolution/issues/2219), [#2176](https://github.com/chairemobilite/evolution/issues/2176))
 - Generator: a Conditionals `path` must be a response path, optionally starting with one expansion token and a dot (`${currentPerson}.age`); an unknown or unclosed `${...}`, or a token elsewhere in the path, is now an error (fixes [#1578](https://github.com/chairemobilite/evolution/issues/1578))

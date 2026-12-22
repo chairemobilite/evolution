@@ -5,30 +5,36 @@
  * License text available at https://opensource.org/licenses/MIT
  */
 import React from 'react';
-import { NavLink } from 'react-router';
-import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router';
+import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import moment from 'moment';
+import type { ThunkDispatch } from 'redux-thunk';
+import type { Action } from 'redux';
 
 import config from 'chaire-lib-common/lib/config/shared/project.config';
+import { startLogout } from 'chaire-lib-frontend/lib/actions/Auth';
 import { RootState } from '../../store/configureStore';
 
 /**
- * Header of the participant home page. The participant is not logged in on
- * this page, so it only shows the title, the login link and the language
- * buttons. The login link is hidden until the participant consents, as the
- * login page redirects to the home page before that (see ConsentedRoute).
+ * Header of the participant pages that are not part of the survey (home,
+ * login, errors, magic link, not found). It shows the title, the logout button
+ * when the participant is logged in and the language buttons. There is no
+ * login link: the participant reaches the login page from the home page's
+ * start button.
  */
-const HomePageHeader: React.FunctionComponent = () => {
+const ParticipantHeader: React.FunctionComponent = () => {
     const { t, i18n } = useTranslation('menu');
-    const hasConsented = useSelector((state: RootState) => !!state.survey.hasConsent);
+    const navigate = useNavigate();
+    const dispatch = useDispatch<ThunkDispatch<RootState, unknown, Action>>();
+    const isLoggedIn = useSelector((state: RootState) => !!state.auth.user);
 
     const title = config.title[i18n.language];
 
     return (
         <header className="header">
             <div className="header__content">
-                <nav className="header__nav-left" id="item-nav-title">
+                <div className="header__nav-left" id="item-nav-title">
                     {config.appTitle !== undefined ? (
                         <h1>
                             {config.appTitle} • <strong>{title}</strong>
@@ -36,14 +42,18 @@ const HomePageHeader: React.FunctionComponent = () => {
                     ) : (
                         <h1>{title}</h1>
                     )}
-                </nav>
-                <nav className="header__nav-right">
+                </div>
+                <nav className="header__nav-right" aria-label={t('menu:HeaderNavigation')}>
                     <ul>
-                        {hasConsented && config.showLogin !== false && (
+                        {isLoggedIn && config.showLogout !== false && (
                             <li className="tr__top-menu-element">
-                                <NavLink className="menu-button" to="/login">
-                                    {t('menu:login')}
-                                </NavLink>
+                                <button
+                                    type="button"
+                                    className="menu-button"
+                                    onClick={() => dispatch(startLogout(navigate))}
+                                >
+                                    {t('menu:logout')}
+                                </button>
                             </li>
                         )}
                         {config.languages.map((language) =>
@@ -70,4 +80,4 @@ const HomePageHeader: React.FunctionComponent = () => {
     );
 };
 
-export default HomePageHeader;
+export default ParticipantHeader;
