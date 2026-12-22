@@ -47,9 +47,9 @@ INPUT_RANGE_REQUIRED_FIELD_NAMES: tuple[str, ...] = (
     "max_value",
 )
 
-# Prefixes of the translated fields, by field: one field per language, e.g.
+# The translated fields, with the prefix of their fields, one per language, e.g.
 # label_min::fr, unit::en.
-INPUT_RANGE_PREFIX_BY_FIELD: dict[str, str] = {
+INPUT_RANGE_TRANSLATED_FIELD_PREFIXES: dict[str, str] = {
     "label_min": "label_min::",
     "label_middle": "label_middle::",
     "label_max": "label_max::",
@@ -120,7 +120,7 @@ class InputRangeDefinition(BaseModel):
         if not isinstance(data, dict):
             return data
         data = read_whole_numbers(strip_blanks(data), ("min_value", "max_value"))
-        for field_name, field_prefix in INPUT_RANGE_PREFIX_BY_FIELD.items():
+        for field_name, field_prefix in INPUT_RANGE_TRANSLATED_FIELD_PREFIXES.items():
             data = collect_language_fields(data, field_name, field_prefix)
         return data
 
@@ -197,6 +197,9 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
     to check it again.
     """
 
+    table_name = "InputRange"
+    _translated_field_prefixes = INPUT_RANGE_TRANSLATED_FIELD_PREFIXES
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -208,17 +211,21 @@ class InputRanges(SurveyTable[InputRangeDefinition]):
                 input_ranges, issues = collect_table_issues(
                     rows=rows,
                     model=InputRangeDefinition,
-                    table_name="InputRange",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label or unit is in another
                     # language (e.g. a unit::fe typo), reported once for the table.
                     table_rules=[
                         unique_field("input_range_name"),
-                        fields_in_survey_languages(info, INPUT_RANGE_PREFIX_BY_FIELD),
+                        fields_in_survey_languages(
+                            info, cls._translated_field_prefixes
+                        ),
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(input_ranges)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(input_ranges)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)

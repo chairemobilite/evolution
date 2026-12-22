@@ -191,6 +191,16 @@ class TestLabels:
         labels = _labels([_row(**case.label_one_fields)])
         assert labels.warnings(CONTEXT["languages"]) == case.expected_warnings
 
+    def test_lists_the_fields_the_table_does_not_read_before_label_one(self):
+        # See SurveyTable.warnings: the warnings every table may have come first.
+        labels = _labels([_row(**{"label_one::fr": "Un", "Comment": "x"})])
+        assert [
+            warning.split(":")[0] for warning in labels.warnings(CONTEXT["languages"])
+        ] == [
+            "Labels table has fields it doesn't read, so they are ignored",
+            "Labels table, row 2",
+        ]
+
     def test_reports_the_issues_of_every_row(self):
         assert _issues([_row(), _row(key=None), _row(namespace=None)]) == [
             "Error in Labels - Required field is missing in row 3. Missing fields: ['key']",

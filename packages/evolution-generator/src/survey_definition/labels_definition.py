@@ -37,6 +37,12 @@ LABEL_REQUIRED_FIELD_NAMES: tuple[str, ...] = ("namespace", "key")
 LABEL_FIELD_PREFIX = "label::"
 LABEL_ONE_FIELD_PREFIX = "label_one::"
 
+# The translated fields, with the prefix of their fields, one per language.
+LABEL_TRANSLATED_FIELD_PREFIXES: dict[str, str] = {
+    "label": LABEL_FIELD_PREFIX,
+    "label_one": LABEL_ONE_FIELD_PREFIX,
+}
+
 
 class LabelDefinition(BaseModel):
     """
@@ -76,10 +82,10 @@ class LabelDefinition(BaseModel):
         """Treat a blank/whitespace-only value as an absent key, and gather the label::<language> and label_one::<language> fields."""
         if not isinstance(data, dict):
             return data
-        data = collect_language_fields(
-            strip_blanks(data), "label_one", LABEL_ONE_FIELD_PREFIX
-        )
-        return collect_language_fields(data, "label", LABEL_FIELD_PREFIX)
+        data = strip_blanks(data)
+        for field_name, field_prefix in LABEL_TRANSLATED_FIELD_PREFIXES.items():
+            data = collect_language_fields(data, field_name, field_prefix)
+        return data
 
     # No default: a blank value here is a genuinely missing required value.
     namespace: str
@@ -116,6 +122,9 @@ class Labels(SurveyTable[LabelDefinition]):
         problem, and the labels in another language than the survey languages, at once.
     """
 
+    table_name = "Labels"
+    _translated_field_prefixes = LABEL_TRANSLATED_FIELD_PREFIXES
+
     @model_validator(mode="wrap")
     @classmethod
     def _collect_all_issues(cls, rows: Any, handler, info: ValidationInfo) -> Any:
@@ -126,31 +135,31 @@ class Labels(SurveyTable[LabelDefinition]):
                 labels, issues = collect_table_issues(
                     rows=rows,
                     model=LabelDefinition,
-                    table_name="Labels",
+                    table_name=cls.table_name,
                     context=info.context,
                     # The rows check that no survey language is missing; this rule
                     # checks the other way, that no label is in another language
                     # (e.g. a label::fe typo), reported once for the table.
                     table_rules=[
-                        fields_in_survey_languages(
-                            info,
-                            {
-                                "label": LABEL_FIELD_PREFIX,
-                                "label_one": LABEL_ONE_FIELD_PREFIX,
-                            },
-                        )
+                        fields_in_survey_languages(info, cls._translated_field_prefixes)
                     ],
                 )
-                if issues:
-                    raise ValueError("\n".join(issues))
-                return handler(labels)
+                unknown_fields_message = cls._unknown_fields_message_of_rows(rows, info)
+                cls._raise_issues(issues, unknown_fields_message)
+                table = handler(labels)
+                table._unknown_fields_message = unknown_fields_message
+                return table
         return handler(rows)
 
     def warnings(self, languages: Sequence[str]) -> list[str]:
         """
-        The problems that don't stop the generation: a row with `label_one` set in some
-        of the survey `languages` but not all (see label_one_fallback_warnings).
+        The problems that don't stop the generation: the base class's (see
+        SurveyTable.warnings), then a row with `label_one` set in some of the survey
+        `languages` but not all (see label_one_fallback_warnings).
         """
-        return label_one_fallback_warnings(
-            enumerate(self.root, start=2), "Labels", languages
-        )
+        return [
+            *super().warnings(languages),
+            *label_one_fallback_warnings(
+                enumerate(self.root, start=2), self.table_name, languages
+            ),
+        ]
