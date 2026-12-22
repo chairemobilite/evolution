@@ -17,6 +17,7 @@ import { setInterviewState } from '../../../actions/Survey';
 import InterviewListComponent from '../validations/InterviewListComponent';
 import { RootState } from '../../../store/configureStore';
 import { SurveyAction } from '../../../store/survey';
+import { getNeighbourPosition, type InterviewListPosition } from '../../../services/admin/interviewListNavigation';
 
 const ReviewPage = () => {
     const { t } = useTranslation();
@@ -25,10 +26,25 @@ const ReviewPage = () => {
     const [showInterviewList, setShowInterviewList] = useState(true);
     const [prevInterviewUuid, setPrevInterviewUuid] = useState<string | undefined>(undefined);
     const [nextInterviewUuid, setNextInterviewUuid] = useState<string | undefined>(undefined);
+    // Position in the list of the neighbour to open, when it is on another page than the open
+    // interview. It is cleared once an interview opens, and a new object for each request, so that
+    // every request turns the list, even to the same position as the previous one.
+    const [positionToOpen, setPositionToOpen] = useState<InterviewListPosition | undefined>(undefined);
 
     const handleInterviewSummaryChange = useCallback(
-        (interviewUuid: string | null, prevUuid?: string, nextUuid?: string) => {
-            if (interviewUuid) {
+        // interviewUuidOrNeighbour: uuid of the interview to open, or a previous or next neighbour on
+        // the adjacent page of the list, given by its position. null when the interview is closed.
+        (interviewUuidOrNeighbour: string | null, prevUuid?: string, nextUuid?: string) => {
+            const neighbourPosition = interviewUuidOrNeighbour
+                ? getNeighbourPosition(interviewUuidOrNeighbour)
+                : undefined;
+            if (neighbourPosition !== undefined) {
+                // The neighbour is on the adjacent page: the list turns to it and opens it
+                setPositionToOpen(neighbourPosition);
+            } else if (interviewUuidOrNeighbour) {
+                const interviewUuid = interviewUuidOrNeighbour;
+                // The request is fulfilled, or replaced by this interview if its page is still loading
+                setPositionToOpen(undefined);
                 // If prev/next UUIDs are provided (called from list), use them directly
                 if (prevUuid !== undefined || nextUuid !== undefined) {
                     setPrevInterviewUuid(prevUuid || undefined);
@@ -53,6 +69,8 @@ const ReviewPage = () => {
             } else {
                 // Close button clicked - clear the interview and show the list
                 setShowInterviewList(true);
+                // The interview of a page still loading must not open once closed
+                setPositionToOpen(undefined);
                 setPrevInterviewUuid(undefined);
                 setNextInterviewUuid(undefined);
                 // Clear the current interview from Redux state
@@ -61,6 +79,11 @@ const ReviewPage = () => {
         },
         [dispatch]
     );
+
+    const handleOpenInterviewNeighboursChanged = useCallback((prevUuid?: string, nextUuid?: string) => {
+        setPrevInterviewUuid(prevUuid);
+        setNextInterviewUuid(nextUuid);
+    }, []);
 
     const handleInterviewListChange = useCallback((show: boolean) => {
         setShowInterviewList(show);
@@ -91,10 +114,12 @@ const ReviewPage = () => {
                 </div>
                 <InterviewListComponent
                     onInterviewSummaryChanged={handleInterviewSummaryChange}
+                    onOpenInterviewNeighboursChanged={handleOpenInterviewNeighboursChanged}
                     initialSortBy={[{ id: 'response.accessCode' }]}
                     interviewListChange={handleInterviewListChange}
                     showInterviewList={showInterviewList}
                     validationInterview={interview}
+                    positionToOpen={positionToOpen}
                 />
             </div>
         </div>
