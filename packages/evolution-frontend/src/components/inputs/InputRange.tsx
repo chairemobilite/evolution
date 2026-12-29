@@ -54,8 +54,8 @@ export const InputRange = (props: InputRangeProps) => {
 
     const formatLabelFct = props.widgetConfig.formatLabel;
 
-    const maxValue: number = !_isBlank(props.widgetConfig.maxValue) ? props.widgetConfig.maxValue || 100 : 100;
-    const minValue: number = !_isBlank(props.widgetConfig.minValue) ? props.widgetConfig.minValue || -10 : -10;
+    const maxValue: number = !_isBlank(props.widgetConfig.maxValue) ? props.widgetConfig.maxValue! : 100;
+    const minValue: number = !_isBlank(props.widgetConfig.minValue) ? props.widgetConfig.minValue! : -10;
 
     return (
         <div
