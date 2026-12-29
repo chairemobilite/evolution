@@ -230,3 +230,51 @@ describe('Should correctly render InputRange with not applicable', () => {
 
 });
 
+describe('InputRange bounds', () => {
+    const renderRange = (bounds: { minValue?: number; maxValue?: number }, value?: number) => {
+        const result = render(
+            <InputRange
+                id={'test'}
+                onValueChange={() => { /* nothing to do */ }}
+                widgetConfig={{
+                    type: 'question',
+                    path: 'test.foo',
+                    label: { fr: 'Texte en français', en: 'English text' },
+                    inputType: 'slider',
+                    ...bounds
+                }}
+                value={value}
+                inputRef={React.createRef()}
+                interview={interviewAttributes}
+                user={userAttributes}
+                path='foo.test'
+            />
+        );
+        return result.getByRole('slider');
+    };
+
+    test('respects a configured minimum of 0', () => {
+        const slider = renderRange({ minValue: 0, maxValue: 10 });
+        expect(slider.getAttribute('aria-valuemin')).toBe('0');
+        expect(slider.getAttribute('aria-valuemax')).toBe('10');
+        expect(slider.getAttribute('aria-valuenow')).toBe('0');
+    });
+
+    test('respects a configured maximum of 0', () => {
+        const slider = renderRange({ minValue: -10, maxValue: 0 }, -5);
+        expect(slider.getAttribute('aria-valuemin')).toBe('-10');
+        expect(slider.getAttribute('aria-valuemax')).toBe('0');
+    });
+
+    test('uses default bounds when none are configured', () => {
+        const slider = renderRange({});
+        expect(slider.getAttribute('aria-valuemin')).toBe('-10');
+        expect(slider.getAttribute('aria-valuemax')).toBe('100');
+    });
+
+    test('uses default bounds for empty string values', () => {
+        const slider = renderRange({ minValue: '', maxValue: '' } as any);
+        expect(slider.getAttribute('aria-valuemin')).toBe('-10');
+        expect(slider.getAttribute('aria-valuemax')).toBe('100');
+    });
+});
