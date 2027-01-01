@@ -1,11 +1,11 @@
 {
-    "home":"Accueil",
-    "login":"Se connecter",
-    "logout":"Quitter",
+    "home": "Accueil",
+    "login": "Se connecter",
+    "logout": "Quitter",
     "setDevModeOn": "Mode développement d'enquête",
     "setDevModeOff": "Mode normal",
-    "User":"Connecté",
-    "Reset":"Réinitialiser la session",
+    "User": "Connecté",
+    "Reset": "Réinitialiser la session",
     "ResetUserPrefsTitle": "Réinitialiser les préférences à leur valeur par défaut?",
     "ResetUserPrefsConfirm": "Réinitialiser les préférences"
 }
